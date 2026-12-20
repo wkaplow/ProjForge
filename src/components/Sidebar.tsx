@@ -145,10 +145,10 @@ export function Sidebar({
     { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
     { id: 'portfolio', label: 'Portfolio & Workload', icon: Briefcase, count: projects.length },
     { id: 'requirements', label: 'Requirements', icon: ListChecks, count: stories.length },
-    { id: 'kanban', label: 'Kanban Board', icon: Columns3, count: stories.length },
     { id: 'dependencies', label: 'Dependencies', icon: Link2, count: dependencies.length },
     { id: 'releases', label: 'Release Planner', icon: Layers, count: releases.length },
     { id: 'calendar', label: 'Release Calendar', icon: Calendar },
+    { id: 'kanban', label: 'Kanban Board', icon: Columns3, count: stories.length },
     { id: 'timeline', label: 'Timeline', icon: GanttChart },
     { id: 'team', label: 'Team & Database', icon: Database },
   ];
