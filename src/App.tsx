@@ -1,0 +1,547 @@
+import { Menu, Plus } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Avatar } from './components/Avatar';
+import { BacklogView } from './components/BacklogView';
+import { CsvImportModal, CsvImportTarget } from './components/CsvImportModal';
+import { DashboardView } from './components/DashboardView';
+import { DependenciesView } from './components/DependenciesView';
+import { KanbanBoardView } from './components/KanbanBoardView';
+import { CreateProjectModal, CreateStoryModal, ReleaseModal } from './components/Modals';
+import { PortfolioView } from './components/PortfolioView';
+import { ReleaseCalendarView } from './components/ReleaseCalendarView';
+import { ReleasePlannerView } from './components/ReleasePlannerView';
+import { ReleaseTimelineView } from './components/ReleaseTimelineView';
+import { Sidebar } from './components/Sidebar';
+import { StoryDrawer } from './components/StoryDrawer';
+import { TeamAndDataView } from './components/TeamAndDataView';
+import { UndoRedoControls } from './components/UndoRedoControls';
+import { useWorkspaceStore } from './store/useWorkspaceStore';
+import { Release, WorkspaceView } from './types/requirements';
+
+interface AppToast {
+  message: string;
+  tone: 'success' | 'history';
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+const VIEW_LABELS: Record<WorkspaceView, string> = {
+  dashboard: 'Dashboard',
+  portfolio: 'Portfolio & Workload',
+  requirements: 'Requirements',
+  kanban: 'Kanban Board',
+  dependencies: 'Dependencies',
+  releases: 'Release Planner',
+  calendar: 'Release Calendar',
+  timeline: 'Timeline',
+  team: 'Team & Database',
+};
+
+export default function App() {
+  const store = useWorkspaceStore();
+
+  const [activeView, setActiveView] = useState<WorkspaceView>('requirements');
+  const [releaseFilter, setReleaseFilter] = useState<string>('all');
+  const [dependencyReleaseFilter, setDependencyReleaseFilter] = useState<string>('all');
+  const [selectedStoryId, setSelectedStoryId] = useState<string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Modals
+  const [createStoryOpen, setCreateStoryOpen] = useState(false);
+  const [createStoryReleaseId, setCreateStoryReleaseId] = useState<string | null>(null);
+  const [releaseModalOpen, setReleaseModalOpen] = useState(false);
+  const [editingRelease, setEditingRelease] = useState<Release | null>(null);
+  const [releaseDefaultDate, setReleaseDefaultDate] = useState<string | null>(null);
+  const [projectModalOpen, setProjectModalOpen] = useState(false);
+  const [csvImportOpen, setCsvImportOpen] = useState(false);
+  const [csvImportTarget, setCsvImportTarget] = useState<CsvImportTarget>('stories');
+  const [toast, setToast] = useState<AppToast | null>(null);
+
+  const handleUndo = useCallback(
+    (steps = 1) => {
+      const res = store.undo(steps);
+      if (!res) return;
+      const msg =
+        res.count === 1
+          ? `Undid: ${res.label}`
+          : `Undid ${res.count} changes (before "${res.label}")`;
+      setToast({
+        message: msg,
+        tone: 'history',
+        actionLabel: res.count === 1 ? 'Redo' : `Redo ${res.count}`,
+        onAction: () => {
+          const redone = store.redo(res.count);
+          if (redone) {
+            setToast({
+              message:
+                redone.count === 1
+                  ? `Redid: ${redone.label}`
+                  : `Redid ${redone.count} changes`,
+              tone: 'history',
+            });
+          }
+        },
+      });
+    },
+    [store.undo, store.redo]
+  );
+
+  const handleRedo = useCallback(
+    (steps = 1) => {
+      const res = store.redo(steps);
+      if (!res) return;
+      const msg =
+        res.count === 1
+          ? `Redid: ${res.label}`
+          : `Redid ${res.count} changes (through "${res.label}")`;
+      setToast({
+        message: msg,
+        tone: 'history',
+        actionLabel: res.count === 1 ? 'Undo' : `Undo ${res.count}`,
+        onAction: () => {
+          const undone = store.undo(res.count);
+          if (undone) {
+            setToast({
+              message:
+                undone.count === 1
+                  ? `Undid: ${undone.label}`
+                  : `Undid ${undone.count} changes`,
+              tone: 'history',
+            });
+          }
+        },
+      });
+    },
+    [store.redo, store.undo]
+  );
+
+  // Global keyboard shortcuts for Undo (Cmd/Ctrl+Z) and Redo (Cmd/Ctrl+Shift+Z or Ctrl+Y)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        if (store.canUndo) {
+          e.preventDefault();
+          handleUndo(1);
+        }
+      } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+        if (store.canRedo) {
+          e.preventDefault();
+          handleRedo(1);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [store.canUndo, store.canRedo, handleUndo, handleRedo]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const selectedStory = selectedStoryId
+    ? store.projectStories.find((s) => s.id === selectedStoryId) ?? null
+    : null;
+
+  const handleJumpToRelease = (releaseId: string) => {
+    setReleaseFilter(releaseId);
+    setActiveView('requirements');
+  };
+
+  const handleJumpToReleaseDependencies = (releaseId: string = 'all') => {
+    setDependencyReleaseFilter(releaseId);
+    setActiveView('dependencies');
+  };
+
+  const handleOpenCreateStory = (defaultReleaseId: string | null = null) => {
+    setCreateStoryReleaseId(defaultReleaseId);
+    setCreateStoryOpen(true);
+  };
+
+  const handleOpenNewRelease = (defaultDate: string | null = null) => {
+    setEditingRelease(null);
+    setReleaseDefaultDate(defaultDate);
+    setReleaseModalOpen(true);
+  };
+
+  const handleEditRelease = (release: Release) => {
+    setEditingRelease(release);
+    setReleaseDefaultDate(null);
+    setReleaseModalOpen(true);
+  };
+
+  const handleOpenCsvImport = (target: CsvImportTarget) => {
+    setCsvImportTarget(target);
+    setCsvImportOpen(true);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex">
+      {/* Persistent Workspace Sidebar */}
+      <Sidebar
+        projects={store.db.projects}
+        activeProject={store.activeProject}
+        teamMembers={store.db.teamMembers}
+        canDeleteActiveProject={store.canDeleteActiveProject}
+        releases={store.projectReleases}
+        stories={store.projectStories}
+        dependencies={store.projectDependencies}
+        activeView={activeView}
+        selectedReleaseFilter={releaseFilter !== 'all' ? releaseFilter : null}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+        onSelectProject={(projectId) => {
+          store.setActiveProject(projectId);
+          setReleaseFilter('all');
+          setDependencyReleaseFilter('all');
+          setSelectedStoryId(null);
+        }}
+        onUpdateProject={(patch) => store.updateProject(store.activeProject.id, patch)}
+        onDeleteProject={(projectId) => {
+          const res = store.deleteProject(projectId);
+          if (res.ok) {
+            setReleaseFilter('all');
+            setDependencyReleaseFilter('all');
+            setSelectedStoryId(null);
+          }
+        }}
+        onOpenNewProject={() => setProjectModalOpen(true)}
+        onSelectView={(view) => {
+          if (view === 'dependencies') {
+            setDependencyReleaseFilter('all');
+          }
+          setActiveView(view);
+        }}
+        onJumpToRelease={handleJumpToRelease}
+        onOpenNewRelease={() => handleOpenNewRelease(null)}
+      />
+
+      {/* Main Content Shell */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Clean Contextual Top Bar */}
+        <header className="h-14 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden p-1.5 -ml-1.5 text-slate-600 hover:text-slate-900 rounded-md"
+              aria-label="Open navigation menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
+            {/* Breadcrumb Trail */}
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
+              <span className="text-slate-500 truncate max-w-[160px] sm:max-w-xs">
+                {activeView === 'portfolio' ? 'All Projects' : store.activeProject.name}
+              </span>
+              <span className="text-slate-300" aria-hidden="true">
+                /
+              </span>
+              <span className="font-medium text-slate-900 whitespace-nowrap shrink-0">
+                {VIEW_LABELS[activeView]}
+              </span>
+            </nav>
+          </div>
+
+          {/* Undo/Redo + Primary Action + Active Member */}
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <UndoRedoControls
+              canUndo={store.canUndo}
+              canRedo={store.canRedo}
+              undoCount={store.undoCount}
+              redoCount={store.redoCount}
+              lastUndoLabel={store.lastUndoLabel}
+              nextRedoLabel={store.nextRedoLabel}
+              undoHistory={store.undoHistory}
+              redoHistory={store.redoHistory}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
+              onClearHistory={() => {
+                store.clearHistory();
+                setToast({
+                  message: 'Cleared local undo and redo history',
+                  tone: 'history',
+                });
+              }}
+            />
+
+            <button
+              type="button"
+              onClick={() =>
+                handleOpenCreateStory(
+                  releaseFilter !== 'all' && releaseFilter !== 'unassigned'
+                    ? releaseFilter
+                    : null
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              New Story
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveView('team')}
+              className="hidden sm:inline-flex items-center gap-2 pl-2.5 border-l border-slate-200 hover:opacity-80 transition-opacity"
+              title={`Signed in locally as ${store.activeMember.name}`}
+            >
+              <Avatar member={store.activeMember} size="sm" showName />
+            </button>
+          </div>
+        </header>
+
+        {/* Subtle Transient Toast */}
+        {toast && (
+          <div className="px-4 sm:px-6 lg:px-8 pt-4 max-w-[1440px] w-full mx-auto">
+            <div
+              role="status"
+              aria-live="polite"
+              className={`px-4 py-2.5 rounded-lg text-xs font-medium flex items-center justify-between gap-4 border ${
+                toast.tone === 'success'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  : 'bg-slate-900 border-slate-800 text-white'
+              }`}
+            >
+              <span className="truncate">{toast.message}</span>
+              <div className="flex items-center gap-3 shrink-0">
+                {toast.actionLabel && toast.onAction && (
+                  <button
+                    type="button"
+                    onClick={toast.onAction}
+                    className={`px-2 py-0.5 text-xs font-semibold rounded transition-colors ${
+                      toast.tone === 'success'
+                        ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-950'
+                        : 'bg-white/15 hover:bg-white/25 text-white'
+                    }`}
+                  >
+                    {toast.actionLabel}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setToast(null)}
+                  className="text-xs underline opacity-80 hover:opacity-100"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Main Viewport */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+          {activeView === 'dashboard' && (
+            <DashboardView
+              store={store}
+              onOpenStory={(id) => setSelectedStoryId(id)}
+              onJumpToRelease={handleJumpToRelease}
+              onOpenDependencies={handleJumpToReleaseDependencies}
+              onOpenCreateStory={() => handleOpenCreateStory(null)}
+              onOpenNewRelease={() => handleOpenNewRelease(null)}
+            />
+          )}
+
+          {activeView === 'portfolio' && (
+            <PortfolioView
+              store={store}
+              onSwitchProject={(projectId) => {
+                store.setActiveProject(projectId);
+                setReleaseFilter('all');
+                setDependencyReleaseFilter('all');
+                setSelectedStoryId(null);
+                setActiveView('dashboard');
+              }}
+              onOpenProjectStory={(projectId, storyId) => {
+                if (store.activeProject.id !== projectId) {
+                  store.setActiveProject(projectId);
+                  setReleaseFilter('all');
+                  setDependencyReleaseFilter('all');
+                }
+                setSelectedStoryId(storyId);
+              }}
+              onOpenProjectDependencies={(projectId, releaseId = 'all') => {
+                if (store.activeProject.id !== projectId) {
+                  store.setActiveProject(projectId);
+                  setReleaseFilter('all');
+                }
+                setDependencyReleaseFilter(releaseId);
+                setActiveView('dependencies');
+              }}
+            />
+          )}
+
+          {activeView === 'requirements' && (
+            <BacklogView
+              store={store}
+              releaseFilter={releaseFilter}
+              onChangeReleaseFilter={setReleaseFilter}
+              onOpenStory={(id) => setSelectedStoryId(id)}
+              onOpenCreateStory={() =>
+                handleOpenCreateStory(
+                  releaseFilter !== 'all' && releaseFilter !== 'unassigned'
+                    ? releaseFilter
+                    : null
+                )
+              }
+              onOpenDependencies={handleJumpToReleaseDependencies}
+              onOpenCsvImport={() => handleOpenCsvImport('stories')}
+            />
+          )}
+
+          {activeView === 'kanban' && (
+            <KanbanBoardView
+              store={store}
+              releaseFilter={releaseFilter}
+              onChangeReleaseFilter={setReleaseFilter}
+              onOpenStory={(id) => setSelectedStoryId(id)}
+              onOpenCreateStory={(relId) => handleOpenCreateStory(relId ?? null)}
+            />
+          )}
+
+          {activeView === 'dependencies' && (
+            <DependenciesView
+              store={store}
+              initialReleaseFilter={dependencyReleaseFilter}
+              onOpenStory={(id) => setSelectedStoryId(id)}
+              onOpenCsvImport={() => handleOpenCsvImport('dependencies')}
+            />
+          )}
+
+          {activeView === 'releases' && (
+            <ReleasePlannerView
+              store={store}
+              onOpenStory={(id) => setSelectedStoryId(id)}
+              onOpenNewRelease={() => handleOpenNewRelease(null)}
+              onOpenCalendar={() => setActiveView('calendar')}
+              onEditRelease={handleEditRelease}
+              onCreateStoryInRelease={(relId) => handleOpenCreateStory(relId)}
+              onOpenReleaseDependencies={handleJumpToReleaseDependencies}
+            />
+          )}
+
+          {activeView === 'calendar' && (
+            <ReleaseCalendarView
+              store={store}
+              onOpenStory={(id) => setSelectedStoryId(id)}
+              onJumpToRelease={handleJumpToRelease}
+              onOpenReleaseDependencies={handleJumpToReleaseDependencies}
+              onEditRelease={handleEditRelease}
+              onCreateReleaseOnDate={(isoDate) => handleOpenNewRelease(isoDate)}
+            />
+          )}
+
+          {activeView === 'timeline' && (
+            <ReleaseTimelineView
+              store={store}
+              onOpenStory={(id) => setSelectedStoryId(id)}
+              onEditRelease={handleEditRelease}
+              onOpenNewRelease={() => handleOpenNewRelease(null)}
+              onOpenPlanner={() => setActiveView('releases')}
+              onOpenReleaseDependencies={handleJumpToReleaseDependencies}
+            />
+          )}
+
+          {activeView === 'team' && (
+            <TeamAndDataView
+              store={store}
+              onProjectDeleted={() => {
+                setReleaseFilter('all');
+                setDependencyReleaseFilter('all');
+                setSelectedStoryId(null);
+              }}
+              onOpenCsvImport={handleOpenCsvImport}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* Story Detail & Requirements Inspector Drawer */}
+      <StoryDrawer
+        story={selectedStory}
+        store={store}
+        onClose={() => setSelectedStoryId(null)}
+        onOpenDependencies={handleJumpToReleaseDependencies}
+      />
+
+      {/* Modals */}
+      <CreateStoryModal
+        open={createStoryOpen}
+        releases={store.projectReleases}
+        members={store.db.teamMembers}
+        existingDomains={store.projectDomainHierarchy.groups.map((g) => ({
+          name: g.domain,
+          seq: g.domainSeq,
+        }))}
+        defaultAssigneeId={store.activeMember.id}
+        defaultReleaseId={createStoryReleaseId}
+        onClose={() => setCreateStoryOpen(false)}
+        onSubmit={(input) => {
+          const created = store.createStory(store.activeProject.id, input);
+          if (created) {
+            setSelectedStoryId(created.id);
+          }
+        }}
+      />
+
+      <ReleaseModal
+        open={releaseModalOpen}
+        editingRelease={editingRelease}
+        defaultDate={releaseDefaultDate}
+        onClose={() => setReleaseModalOpen(false)}
+        onSubmit={(input) => {
+          if (editingRelease) {
+            store.updateRelease(editingRelease.id, input);
+          } else {
+            store.createRelease(store.activeProject.id, input);
+          }
+        }}
+        onDelete={(releaseId) => {
+          store.deleteRelease(releaseId);
+          if (releaseFilter === releaseId) {
+            setReleaseFilter('all');
+          }
+          if (dependencyReleaseFilter === releaseId) {
+            setDependencyReleaseFilter('all');
+          }
+        }}
+      />
+
+      <CreateProjectModal
+        open={projectModalOpen}
+        members={store.db.teamMembers}
+        defaultOwnerId={store.activeMember.id}
+        onClose={() => setProjectModalOpen(false)}
+        onSubmit={(name, key, description, ownerId, alternateOwnerId) => {
+          store.createProject(name, key, description, ownerId, alternateOwnerId);
+          setReleaseFilter('all');
+          setDependencyReleaseFilter('all');
+          setSelectedStoryId(null);
+        }}
+      />
+
+      <CsvImportModal
+        open={csvImportOpen}
+        initialTarget={csvImportTarget}
+        store={store}
+        onClose={() => setCsvImportOpen(false)}
+        onImported={(msg) => setToast({ message: msg, tone: 'success' })}
+      />
+    </div>
+  );
+}

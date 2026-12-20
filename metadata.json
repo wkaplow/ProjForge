@@ -1,0 +1,6 @@
+{
+  "name": "ProjForge",
+  "description": "Team requirements workspace for capturing user stories, tasks, subtasks, and acceptance criteria with drag-and-drop prioritization, release assignment, and progress tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
