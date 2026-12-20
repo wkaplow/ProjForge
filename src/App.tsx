@@ -40,7 +40,7 @@ const VIEW_LABELS: Record<WorkspaceView, string> = {
 export default function App() {
   const store = useWorkspaceStore();
 
-  const [activeView, setActiveView] = useState<WorkspaceView>('requirements');
+  const [activeView, setActiveView] = useState<WorkspaceView>('dashboard');
   const [releaseFilter, setReleaseFilter] = useState<string>('all');
   const [dependencyReleaseFilter, setDependencyReleaseFilter] = useState<string>('all');
   const [selectedStoryId, setSelectedStoryId] = useState<string | null>(null);
