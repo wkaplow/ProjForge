@@ -103,7 +103,7 @@ function SortableDependencyRow({
       style={style}
       className={`border-b border-slate-200 bg-white transition-colors ${
         isDragging
-          ? 'relative z-20 shadow-lg ring-1 ring-blue-500/40 bg-blue-50/30'
+          ? 'relative z-20 shadow-lg ring-1 ring-brand-500/40 bg-brand-50/30'
           : 'hover:bg-slate-50/70'
       }`}
     >
@@ -114,7 +114,7 @@ function SortableDependencyRow({
             type="button"
             {...attributes}
             {...listeners}
-            className="p-1 text-slate-400 hover:text-slate-700 cursor-grab active:cursor-grabbing rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="p-1 text-slate-400 hover:text-slate-700 cursor-grab active:cursor-grabbing rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             aria-label={`Drag to reprioritize ${dep.code}`}
             title="Drag to reprioritize"
           >
@@ -140,7 +140,7 @@ function SortableDependencyRow({
                   : `Expand details for ${dep.code}`
               }
               title={expanded ? 'Collapse details' : 'Show dependency details'}
-              className="p-0.5 text-slate-400 hover:text-slate-800 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="p-0.5 text-slate-400 hover:text-slate-800 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               {expanded ? (
                 <ChevronDown className="w-3.5 h-3.5" />
@@ -162,7 +162,7 @@ function SortableDependencyRow({
           <button
             type="button"
             onClick={onSelect}
-            className="text-left text-sm font-medium text-slate-900 hover:text-blue-600 transition-colors block w-full truncate focus-visible:outline-none focus-visible:underline"
+            className="text-left text-sm font-medium text-slate-900 hover:text-brand-600 transition-colors block w-full truncate focus-visible:outline-none focus-visible:underline"
           >
             {dep.title}
           </button>
@@ -189,7 +189,7 @@ function SortableDependencyRow({
             onChange={(e) =>
               onUpdate(dep.id, { status: e.target.value as DependencyStatus })
             }
-            className={`w-full text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none ${statusMeta.textClass}`}
+            className={`w-full text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none ${statusMeta.textClass}`}
           >
             {(Object.keys(DEPENDENCY_STATUS_META) as DependencyStatus[]).map((k) => (
               <option key={k} value={k} className="text-slate-900">
@@ -207,7 +207,7 @@ function SortableDependencyRow({
             onChange={(e) =>
               onUpdate(dep.id, { priority: e.target.value as PriorityLevel })
             }
-            className={`w-full text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none ${prioMeta.textClass}`}
+            className={`w-full text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none ${prioMeta.textClass}`}
           >
             {(Object.keys(PRIORITY_META) as PriorityLevel[]).map((k) => (
               <option key={k} value={k} className="text-slate-900">
@@ -225,7 +225,7 @@ function SortableDependencyRow({
             onChange={(e) =>
               onUpdate(dep.id, { releaseId: e.target.value || null })
             }
-            className="w-full text-xs text-slate-700 bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none truncate"
+            className="w-full text-xs text-slate-700 bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none truncate"
           >
             <option value="">Unassigned</option>
             {releases.map((rel) => (
@@ -245,7 +245,7 @@ function SortableDependencyRow({
             onChange={(e) =>
               onUpdate(dep.id, { assigneeId: e.target.value || null })
             }
-            className="w-full min-w-0 text-xs text-slate-700 bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 focus:bg-white rounded-md px-1 py-1 focus:outline-none truncate"
+            className="w-full min-w-0 text-xs text-slate-700 bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1 py-1 focus:outline-none truncate"
           >
             <option value="">Unassigned</option>
             {members.map((m) => (
@@ -275,7 +275,7 @@ function SortableDependencyRow({
                 <button
                   type="button"
                   onClick={onSelect}
-                  className="text-xs text-blue-600 hover:text-blue-700 font-medium whitespace-nowrap"
+                  className="text-xs text-brand-600 hover:text-brand-700 font-medium whitespace-nowrap"
                 >
                   Edit details
                 </button>
@@ -332,7 +332,7 @@ function SortableDependencyRow({
                 <button
                   type="button"
                   onClick={onSelect}
-                  className="text-xs text-blue-600 hover:text-blue-700 font-medium whitespace-nowrap"
+                  className="text-xs text-brand-600 hover:text-brand-700 font-medium whitespace-nowrap"
                 >
                   Link stories
                 </button>
@@ -350,7 +350,7 @@ function SortableDependencyRow({
                         <button
                           type="button"
                           onClick={() => onOpenStory(story.id)}
-                          className="w-full text-left flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-white border border-slate-200 hover:border-blue-300 transition-colors text-xs"
+                          className="w-full text-left flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-white border border-slate-200 hover:border-brand-300 transition-colors text-xs"
                         >
                           <span className="truncate text-slate-800">
                             <span className="font-mono text-slate-500 mr-1.5">
@@ -488,7 +488,7 @@ function DependencyDrawer({
               type="text"
               value={dep.title}
               onChange={(e) => store.updateDependency(dep.id, { title: e.target.value })}
-              className="w-full font-display text-lg font-bold text-slate-900 bg-transparent border-b border-transparent hover:border-slate-200 focus:border-blue-600 pb-1 focus:outline-none"
+              className="w-full font-display text-lg font-bold text-slate-900 bg-transparent border-b border-transparent hover:border-slate-200 focus:border-brand-600 pb-1 focus:outline-none"
             />
           </div>
 
@@ -502,7 +502,7 @@ function DependencyDrawer({
                 onChange={(e) =>
                   store.updateDependency(dep.id, { releaseId: e.target.value || null })
                 }
-                className="w-full px-2.5 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-2.5 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               >
                 <option value="">Unassigned</option>
                 {store.projectReleases.map((rel) => (
@@ -522,7 +522,7 @@ function DependencyDrawer({
                     status: e.target.value as DependencyStatus,
                   })
                 }
-                className="w-full px-2.5 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-2.5 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               >
                 {(Object.keys(DEPENDENCY_STATUS_META) as DependencyStatus[]).map((k) => (
                   <option key={k} value={k}>
@@ -541,7 +541,7 @@ function DependencyDrawer({
                     priority: e.target.value as PriorityLevel,
                   })
                 }
-                className="w-full px-2.5 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-2.5 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               >
                 {(Object.keys(PRIORITY_META) as PriorityLevel[]).map((k) => (
                   <option key={k} value={k}>
@@ -558,7 +558,7 @@ function DependencyDrawer({
                 onChange={(e) =>
                   store.updateDependency(dep.id, { type: e.target.value as DependencyType })
                 }
-                className="w-full px-2.5 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-2.5 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               >
                 {(Object.keys(DEPENDENCY_TYPE_META) as DependencyType[]).map((k) => (
                   <option key={k} value={k}>
@@ -579,7 +579,7 @@ function DependencyDrawer({
                   store.updateDependency(dep.id, { ownerTeam: e.target.value })
                 }
                 placeholder="e.g., Platform Security"
-                className="w-full px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+                className="w-full px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
               />
             </div>
 
@@ -593,7 +593,7 @@ function DependencyDrawer({
                 onChange={(e) =>
                   store.updateDependency(dep.id, { dueDate: e.target.value })
                 }
-                className="w-full px-2.5 py-2 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+                className="w-full px-2.5 py-2 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
               />
             </div>
 
@@ -606,7 +606,7 @@ function DependencyDrawer({
                 onChange={(e) =>
                   store.updateDependency(dep.id, { assigneeId: e.target.value || null })
                 }
-                className="w-full px-2.5 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-2.5 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               >
                 <option value="">Unassigned</option>
                 {store.db.teamMembers.map((m) => (
@@ -629,7 +629,7 @@ function DependencyDrawer({
                 store.updateDependency(dep.id, { description: e.target.value })
               }
               placeholder="Document what is required, blocker details, escalation path, or fallback plan..."
-              className="w-full px-3 py-2 text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white leading-relaxed"
+              className="w-full px-3 py-2 text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white leading-relaxed"
             />
           </div>
 
@@ -660,7 +660,7 @@ function DependencyDrawer({
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleLinkedStory(story.id)}
-                          className="rounded border-slate-300 text-blue-600 focus:ring-blue-600 shrink-0"
+                          className="rounded border-slate-300 text-brand-600 focus:ring-brand-600 shrink-0"
                         />
                         <span className="font-mono text-slate-500 shrink-0">
                           {story.code}
@@ -674,7 +674,7 @@ function DependencyDrawer({
                             onClose();
                             onOpenStory(story.id);
                           }}
-                          className="text-[11px] font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap shrink-0"
+                          className="text-[11px] font-medium text-brand-600 hover:text-brand-700 whitespace-nowrap shrink-0"
                         >
                           Open
                         </button>
@@ -797,7 +797,7 @@ function CreateDependencyModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Security sign-off for webhook replay endpoint"
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
             />
           </div>
 
@@ -829,7 +829,7 @@ function CreateDependencyModal({
                 value={ownerTeam}
                 onChange={(e) => setOwnerTeam(e.target.value)}
                 placeholder="e.g., Platform Security"
-                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               />
             </div>
 
@@ -918,7 +918,7 @@ function CreateDependencyModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe what needs to be delivered and any risk to the target release..."
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
             />
           </div>
 
@@ -932,7 +932,7 @@ function CreateDependencyModal({
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
+              className="px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
             >
               Add Dependency
             </button>
@@ -1158,7 +1158,7 @@ export function DependenciesView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search dependencies or teams..."
-              className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
             />
           </div>
 
@@ -1166,7 +1166,7 @@ export function DependenciesView({
             aria-label="Filter dependencies by release"
             value={releaseFilter}
             onChange={(e) => setReleaseFilter(e.target.value)}
-            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600"
           >
             <option value="all">All Releases</option>
             <option value="unassigned">Unassigned Only</option>
@@ -1181,7 +1181,7 @@ export function DependenciesView({
             aria-label="Filter dependencies by priority"
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value as 'all' | PriorityLevel)}
-            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600"
           >
             <option value="all">All Priorities</option>
             <option value="critical">P0 Critical</option>
@@ -1227,13 +1227,13 @@ export function DependenciesView({
             value={quickTeam}
             onChange={(e) => setQuickTeam(e.target.value)}
             placeholder="External team / vendor"
-            className="w-44 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="w-44 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
           />
           <select
             aria-label="Release for new dependency"
             value={quickReleaseId}
             onChange={(e) => setQuickReleaseId(e.target.value)}
-            className="w-44 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="w-44 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600"
           >
             <option value="">No release yet</option>
             {store.projectReleases.map((rel) => (
@@ -1294,7 +1294,7 @@ export function DependenciesView({
               <button
                 type="button"
                 onClick={() => setCreateOpen(true)}
-                className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg whitespace-nowrap"
+                className="px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg whitespace-nowrap"
               >
                 Add Dependency
               </button>

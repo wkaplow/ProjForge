@@ -74,7 +74,7 @@ function StoryCardContent({
     <div
       className={`p-3.5 rounded-lg border bg-white text-left select-none ${
         isOverlay
-          ? 'border-blue-500 shadow-xl ring-2 ring-blue-500/20 w-80 cursor-grabbing'
+          ? 'border-brand-500 shadow-xl ring-2 ring-brand-500/20 w-80 cursor-grabbing'
           : 'border-slate-200 hover:border-slate-300 transition-colors'
       }`}
     >
@@ -160,7 +160,7 @@ function SortableReleaseStoryCard({
           onOpen();
         }
       }}
-      className={`group touch-none cursor-grab active:cursor-grabbing rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+      className={`group touch-none cursor-grab active:cursor-grabbing rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
         isDragging ? 'opacity-30' : ''
       }`}
     >
@@ -225,7 +225,7 @@ function ReleaseColumn({
       ref={setNodeRef}
       className={`w-[336px] shrink-0 flex flex-col rounded-xl border transition-colors max-h-[calc(100vh-220px)] ${
         highlighted
-          ? 'bg-blue-50/60 border-blue-500 ring-1 ring-blue-500/20'
+          ? 'bg-brand-50/60 border-brand-500 ring-1 ring-brand-500/20'
           : 'bg-slate-100/70 border-slate-200'
       }`}
     >
@@ -273,7 +273,7 @@ function ReleaseColumn({
             <button
               type="button"
               onClick={onAddStory}
-              className="p-1.5 text-slate-400 hover:text-blue-600 rounded-md"
+              className="p-1.5 text-slate-400 hover:text-brand-600 rounded-md"
               aria-label={
                 release ? `Add story to ${release.version}` : 'Add unassigned story'
               }
@@ -302,7 +302,7 @@ function ReleaseColumn({
             </div>
             <div className="mt-1.5 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
               <div
-                className="h-full bg-blue-600 transition-all duration-200"
+                className="h-full bg-brand-600 transition-all duration-200"
                 style={{ width: `${pct}%` }}
               />
             </div>
@@ -341,7 +341,7 @@ function ReleaseColumn({
             <div
               className={`h-28 rounded-lg border border-dashed flex flex-col items-center justify-center px-4 text-center transition-colors ${
                 highlighted
-                  ? 'border-blue-400 bg-blue-50/70 text-blue-700'
+                  ? 'border-brand-400 bg-brand-50/70 text-brand-700'
                   : 'border-slate-300 text-slate-500'
               }`}
             >
@@ -351,7 +351,7 @@ function ReleaseColumn({
               <button
                 type="button"
                 onClick={onAddStory}
-                className="mt-1.5 text-xs font-medium text-blue-600 hover:text-blue-700"
+                className="mt-1.5 text-xs font-medium text-brand-600 hover:text-brand-700"
               >
                 + Add story
               </button>
@@ -384,7 +384,7 @@ function ReleaseColumn({
               <button
                 type="button"
                 onClick={onOpenDependencies}
-                className="text-[11px] font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+                className="text-[11px] font-medium text-brand-600 hover:text-brand-700 whitespace-nowrap"
               >
                 Manage
               </button>
@@ -396,7 +396,7 @@ function ReleaseColumn({
                 <button
                   type="button"
                   onClick={onOpenDependencies}
-                  className="w-full text-left flex items-center justify-between gap-2 text-[11px] py-0.5 hover:text-blue-600 transition-colors"
+                  className="w-full text-left flex items-center justify-between gap-2 text-[11px] py-0.5 hover:text-brand-700 transition-colors"
                 >
                   <span className="truncate text-slate-700">
                     <span className="font-mono text-slate-400 mr-1">{dep.code}</span>
@@ -676,7 +676,7 @@ export function ReleasePlannerView({
           <button
             type="button"
             onClick={onOpenNewRelease}
-            className="w-64 h-40 shrink-0 rounded-xl border border-dashed border-slate-300 hover:border-blue-500 hover:bg-blue-50/30 flex flex-col items-center justify-center gap-2 text-slate-500 hover:text-blue-700 transition-colors"
+            className="w-64 h-40 shrink-0 rounded-xl border border-dashed border-slate-300 hover:border-brand-400 hover:bg-brand-50/30 flex flex-col items-center justify-center gap-2 text-slate-500 hover:text-brand-700 transition-colors"
           >
             <Plus className="w-5 h-5" />
             <span className="text-xs font-medium">Add Release Milestone</span>

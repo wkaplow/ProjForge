@@ -252,7 +252,7 @@ export function TeamAndDataView({
                 required
                 value={projectName}
                 onChange={(e) => setProjectName(e.target.value)}
-                className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               />
             </div>
 
@@ -273,7 +273,7 @@ export function TeamAndDataView({
                   setProjectKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
                 }
                 placeholder="PRJ"
-                className="w-full px-3 py-2 text-sm font-mono uppercase text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-sm font-mono uppercase text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               />
             </div>
           </div>
@@ -296,7 +296,7 @@ export function TeamAndDataView({
                     setProjectAltOwnerId('');
                   }
                 }}
-                className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               >
                 <option value="">Unassigned</option>
                 {store.db.teamMembers.map((m) => (
@@ -318,7 +318,7 @@ export function TeamAndDataView({
                 id="active-project-alt-owner"
                 value={projectAltOwnerId}
                 onChange={(e) => setProjectAltOwnerId(e.target.value)}
-                className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               >
                 <option value="">None</option>
                 {store.db.teamMembers
@@ -345,7 +345,7 @@ export function TeamAndDataView({
               value={projectDescription}
               onChange={(e) => setProjectDescription(e.target.value)}
               placeholder="Brief overview of the project's scope, goals, and key deliverables..."
-              className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
             />
           </div>
 
@@ -372,7 +372,7 @@ export function TeamAndDataView({
               <button
                 type="submit"
                 disabled={!projectDirty || !projectName.trim() || !normalizedKey}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap"
               >
                 <Save className="w-3.5 h-3.5" />
                 Save Project Details
@@ -470,7 +470,7 @@ export function TeamAndDataView({
                     <div className="text-sm font-medium text-slate-900 flex items-center gap-2">
                       <span>{member.name}</span>
                       {isCurrent && (
-                        <span className="text-xs font-normal text-blue-700">
+                        <span className="text-xs font-normal text-brand-700">
                           · Active user
                         </span>
                       )}
@@ -519,21 +519,21 @@ export function TeamAndDataView({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Full name"
-            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
           />
           <input
             type="text"
             value={role}
             onChange={(e) => setRole(e.target.value)}
             placeholder="Role (e.g., Backend Engineer)"
-            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
           />
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Email (optional)"
-            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
           />
           <button
             type="submit"
@@ -550,10 +550,14 @@ export function TeamAndDataView({
         <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-base font-bold text-slate-900">
-              Local Requirements Database
+              {store.storageEngine === 'sqlite'
+                ? 'SQLite Requirements Database'
+                : 'Local Requirements Database'}
             </h2>
             <p className="text-xs text-slate-500">
-              Automatically persisted in browser storage. Export JSON snapshots to share across your team.
+              {store.storageEngine === 'sqlite'
+                ? 'Changes and undo/redo revisions are saved dynamically to the container SQLite database. Export JSON snapshots to back up or share across environments.'
+                : 'Automatically persisted in browser storage. Export JSON snapshots to share across your team.'}
             </p>
           </div>
           <span className="text-xs font-mono tabular-nums text-slate-500">
@@ -585,7 +589,7 @@ export function TeamAndDataView({
             <button
               type="button"
               onClick={handleExportHtml}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg whitespace-nowrap"
             >
               <FileCode2 className="w-3.5 h-3.5" />
               Export Interactive HTML Report
@@ -769,13 +773,13 @@ export function TeamAndDataView({
               value={auditSearch}
               onChange={(e) => setAuditSearch(e.target.value)}
               placeholder="Search audit entries..."
-              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 w-56"
+              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 w-56"
             />
             <select
               aria-label="Filter audit log by entity type"
               value={auditEntityFilter}
               onChange={(e) => setAuditEntityFilter(e.target.value as 'all' | AuditEntityType)}
-              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600"
             >
               <option value="all">All Entities</option>
               <option value="story">Stories</option>
@@ -806,7 +810,7 @@ export function TeamAndDataView({
                   : entry.action === 'create' || entry.action === 'import'
                   ? 'text-emerald-700'
                   : entry.action === 'undo' || entry.action === 'redo'
-                  ? 'text-blue-700'
+                  ? 'text-brand-700'
                   : 'text-slate-600';
 
               return (

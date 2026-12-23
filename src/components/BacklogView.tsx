@@ -127,7 +127,7 @@ function SortableStoryRow({
       ref={setNodeRef}
       style={style}
       className={`border-b border-slate-200 bg-white transition-colors ${
-        isDragging ? 'relative z-20 shadow-lg ring-1 ring-blue-500/40 bg-blue-50/30' : 'hover:bg-slate-50/70'
+        isDragging ? 'relative z-20 shadow-lg ring-1 ring-brand-500/40 bg-brand-50/30' : 'hover:bg-slate-50/70'
       }`}
     >
       {/* Main High-Density Row */}
@@ -138,7 +138,7 @@ function SortableStoryRow({
             type="button"
             {...attributes}
             {...listeners}
-            className="p-1 text-slate-400 hover:text-slate-700 cursor-grab active:cursor-grabbing rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="p-1 text-slate-400 hover:text-slate-700 cursor-grab active:cursor-grabbing rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             aria-label={`Drag to reorder requirement ${hierarchicalNumber} (${story.code}) within domain`}
             title="Drag to reorder within domain"
           >
@@ -180,7 +180,7 @@ function SortableStoryRow({
           <button
             type="button"
             onClick={onOpenStory}
-            className="text-left text-sm font-medium text-slate-900 hover:text-blue-600 transition-colors block w-full truncate focus-visible:outline-none focus-visible:underline"
+            className="text-left text-sm font-medium text-slate-900 hover:text-brand-600 transition-colors block w-full truncate focus-visible:outline-none focus-visible:underline"
           >
             {story.title}
           </button>
@@ -247,7 +247,7 @@ function SortableStoryRow({
             aria-label={`Status for ${story.code}`}
             value={story.status}
             onChange={(e) => onUpdateStory(story.id, { status: e.target.value as StoryStatus })}
-            className={`w-full text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none ${statusMeta.textClass}`}
+            className={`w-full text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none ${statusMeta.textClass}`}
           >
             {(Object.keys(STORY_STATUS_META) as StoryStatus[]).map((key) => (
               <option key={key} value={key} className="text-slate-900">
@@ -265,7 +265,7 @@ function SortableStoryRow({
             onChange={(e) =>
               onUpdateStory(story.id, { priority: e.target.value as PriorityLevel })
             }
-            className={`w-full text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none ${priorityMeta.textClass}`}
+            className={`w-full text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none ${priorityMeta.textClass}`}
           >
             {(Object.keys(PRIORITY_META) as PriorityLevel[]).map((key) => (
               <option key={key} value={key} className="text-slate-900">
@@ -283,7 +283,7 @@ function SortableStoryRow({
             onChange={(e) =>
               onUpdateStory(story.id, { releaseId: e.target.value || null })
             }
-            className="w-full text-xs text-slate-700 bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none truncate"
+            className="w-full text-xs text-slate-700 bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none truncate"
           >
             <option value="">Unassigned</option>
             {releases.map((rel) => (
@@ -303,7 +303,7 @@ function SortableStoryRow({
             onChange={(e) =>
               onUpdateStory(story.id, { assigneeId: e.target.value || null })
             }
-            className="w-full min-w-0 text-xs text-slate-700 bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-600 focus:bg-white rounded-md px-1 py-1 focus:outline-none truncate"
+            className="w-full min-w-0 text-xs text-slate-700 bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1 py-1 focus:outline-none truncate"
           >
             <option value="">Unassigned</option>
             {members.map((m) => (
@@ -341,7 +341,7 @@ function SortableStoryRow({
                 <button
                   type="button"
                   onClick={onOpenStory}
-                  className="text-xs text-blue-600 hover:text-blue-700 font-medium whitespace-nowrap"
+                  className="text-xs text-brand-600 hover:text-brand-700 font-medium whitespace-nowrap"
                 >
                   Edit criteria
                 </button>
@@ -359,7 +359,7 @@ function SortableStoryRow({
                             verified: !criterion.verified,
                           })
                         }
-                        className="mt-0.5 text-slate-500 hover:text-blue-600 shrink-0"
+                        className="mt-0.5 text-slate-500 hover:text-brand-600 shrink-0"
                         aria-label={criterion.verified ? 'Mark criterion unverified' : 'Verify criterion'}
                       >
                         {criterion.verified ? (
@@ -390,7 +390,7 @@ function SortableStoryRow({
                 <button
                   type="button"
                   onClick={onOpenStory}
-                  className="text-xs text-blue-600 hover:text-blue-700 font-medium whitespace-nowrap"
+                  className="text-xs text-brand-600 hover:text-brand-700 font-medium whitespace-nowrap"
                 >
                   Manage tasks
                 </button>
@@ -444,7 +444,7 @@ function SortableStoryRow({
                                       completed: !sub.completed,
                                     })
                                   }
-                                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                                  className="rounded border-slate-300 text-brand-600 focus:ring-brand-600"
                                 />
                                 <span className={sub.completed ? 'line-through text-slate-400' : ''}>
                                   {sub.title}
@@ -472,7 +472,7 @@ function SortableStoryRow({
                   <button
                     type="button"
                     onClick={() => onOpenDependencies(story.releaseId ?? 'all')}
-                    className="text-xs text-blue-600 hover:text-blue-700 font-medium whitespace-nowrap"
+                    className="text-xs text-brand-600 hover:text-brand-700 font-medium whitespace-nowrap"
                   >
                     View dependencies
                   </button>
@@ -830,7 +830,7 @@ export function BacklogView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search req #, domain, stories..."
-              className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+              className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600"
             />
           </div>
 
@@ -838,7 +838,7 @@ export function BacklogView({
             aria-label="Filter by domain"
             value={domainFilter}
             onChange={(e) => setDomainFilter(e.target.value)}
-            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600"
           >
             <option value="all">All Domains</option>
             {hierarchy.groups.map((g) => (
@@ -852,7 +852,7 @@ export function BacklogView({
             aria-label="Filter by release"
             value={releaseFilter}
             onChange={(e) => onChangeReleaseFilter(e.target.value)}
-            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600"
           >
             <option value="all">All Releases</option>
             <option value="unassigned">Unassigned Only</option>
@@ -867,7 +867,7 @@ export function BacklogView({
             aria-label="Filter by priority"
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value as 'all' | PriorityLevel)}
-            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600"
           >
             <option value="all">All Priorities</option>
             <option value="critical">P0 Critical</option>
@@ -935,7 +935,7 @@ export function BacklogView({
                 }
               }}
               aria-label="Domain area for quick-captured requirement"
-              className="flex-1 sm:w-44 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="flex-1 sm:w-44 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600"
             >
               {hierarchy.groups.map((g) => (
                 <option key={g.domain} value={g.domain}>
@@ -953,7 +953,7 @@ export function BacklogView({
                 onChange={(e) => setQuickNewDomain(e.target.value)}
                 placeholder="New domain name..."
                 aria-label="New domain name"
-                className="flex-1 sm:w-40 px-2.5 py-1.5 text-xs bg-white border border-blue-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="flex-1 sm:w-40 px-2.5 py-1.5 text-xs bg-white border border-brand-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-600"
               />
             )}
             <button
@@ -1012,7 +1012,7 @@ export function BacklogView({
               <button
                 type="button"
                 onClick={onOpenCreateStory}
-                className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg whitespace-nowrap"
+                className="px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg whitespace-nowrap"
               >
                 Create User Story
               </button>

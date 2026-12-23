@@ -23,6 +23,7 @@ import {
   UserStory,
   WorkspaceView,
 } from '../types/requirements';
+import { TenicaLogo } from './BrandMark';
 
 interface SidebarProps {
   projects: Project[];
@@ -154,18 +155,23 @@ export function Sidebar({
   ];
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white border-r border-slate-200 w-64 shrink-0">
-      {/* Brand Wordmark */}
-      <div className="h-14 px-5 flex items-center justify-between border-b border-slate-200">
+    <div className="flex flex-col h-full bg-white border-r border-slate-200 border-t-[3px] border-t-brand-600 w-64 shrink-0">
+      {/* TENICA Global Solutions Brand Lockup */}
+      <div className="h-14 px-4 flex items-center justify-between gap-2 border-b border-slate-200">
         <button
           type="button"
           onClick={() => {
             onSelectView('dashboard');
             onCloseMobile();
           }}
-          className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
+          className="inline-flex items-center gap-2.5 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 rounded"
+          title="TENICA Global Solutions — ProjForge"
         >
-          ProjForge
+          <TenicaLogo className="h-7 w-auto" />
+          <span className="h-5 w-px bg-slate-200 shrink-0" aria-hidden="true" />
+          <span className="font-display text-sm font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
+            ProjForge
+          </span>
         </button>
         <button
           type="button"
@@ -202,7 +208,7 @@ export function Sidebar({
                 onOpenNewProject();
                 onCloseMobile();
               }}
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700 whitespace-nowrap shrink-0"
             >
               <FolderPlus className="w-3.5 h-3.5" />
               New
@@ -213,7 +219,7 @@ export function Sidebar({
           id="project-switcher"
           value={activeProject.id}
           onChange={(e) => onSelectProject(e.target.value)}
-          className="w-full px-2.5 py-2 text-sm font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+          className="w-full px-2.5 py-2 text-sm font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600"
         >
           {projects.map((proj) => (
             <option key={proj.id} value={proj.id}>
@@ -240,7 +246,7 @@ export function Sidebar({
                 }}
                 placeholder="Project name"
                 aria-label="Active project name"
-                className="w-full px-2 py-1.5 text-xs font-medium text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-2 py-1.5 text-xs font-medium text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               />
               <input
                 type="text"
@@ -261,7 +267,7 @@ export function Sidebar({
                 placeholder="KEY"
                 aria-label="Active project key prefix"
                 title="Key prefix (up to 5 letters/numbers)"
-                className="w-full px-2 py-1.5 text-xs font-mono uppercase text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-2 py-1.5 text-xs font-mono uppercase text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               />
             </div>
 
@@ -278,7 +284,7 @@ export function Sidebar({
                     if (draftAltOwnerId === nextOwner) setDraftAltOwnerId('');
                   }}
                   aria-label="Project owner"
-                  className="w-full px-2 py-1 text-xs text-slate-800 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full px-2 py-1 text-xs text-slate-800 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-600"
                 >
                   <option value="">Unassigned</option>
                   {teamMembers.map((m) => (
@@ -296,7 +302,7 @@ export function Sidebar({
                   value={draftAltOwnerId}
                   onChange={(e) => setDraftAltOwnerId(e.target.value)}
                   aria-label="Alternative project owner"
-                  className="w-full px-2 py-1 text-xs text-slate-800 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full px-2 py-1 text-xs text-slate-800 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-600"
                 >
                   <option value="">None</option>
                   {teamMembers
@@ -326,7 +332,7 @@ export function Sidebar({
               }}
               placeholder="Describe the project's scope and goals..."
               aria-label="Active project description"
-              className="w-full px-2.5 py-1.5 text-xs text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none"
+              className="w-full px-2.5 py-1.5 text-xs text-slate-800 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 resize-none"
             />
 
             <div className="flex items-center justify-between gap-1.5 pt-0.5">
@@ -379,7 +385,7 @@ export function Sidebar({
                   type="button"
                   disabled={!draftName.trim() || !draftKey.trim()}
                   onClick={handleSaveProject}
-                  className="px-2.5 py-1 text-[11px] font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-md"
+                  className="px-2.5 py-1 text-[11px] font-medium text-white bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-md"
                 >
                   Save
                 </button>
@@ -438,7 +444,7 @@ export function Sidebar({
               }}
               className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition-colors whitespace-nowrap ${
                 isActive
-                  ? 'bg-slate-900 text-white font-medium'
+                  ? 'bg-brand-600 text-white font-medium'
                   : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-normal'
               }`}
             >
@@ -449,7 +455,7 @@ export function Sidebar({
               {typeof item.count === 'number' && (
                 <span
                   className={`text-xs font-mono tabular-nums ${
-                    isActive ? 'text-slate-300' : 'text-slate-400'
+                    isActive ? 'text-brand-100' : 'text-slate-400'
                   }`}
                 >
                   {item.count}
@@ -470,7 +476,7 @@ export function Sidebar({
               onOpenNewRelease();
               onCloseMobile();
             }}
-            className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-600 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-brand-600 whitespace-nowrap shrink-0"
             title="Create release"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -504,7 +510,7 @@ export function Sidebar({
                     }}
                     className={`w-full text-left px-2.5 py-2 rounded-lg transition-colors ${
                       isSelected
-                        ? 'bg-blue-50 text-blue-900'
+                        ? 'bg-brand-50 text-brand-900'
                         : 'hover:bg-slate-100 text-slate-700'
                     }`}
                   >
@@ -520,7 +526,7 @@ export function Sidebar({
                     </div>
                     <div className="mt-1.5 h-1 w-full bg-slate-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-blue-600 transition-all duration-200"
+                        className="h-full bg-brand-600 transition-all duration-200"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -532,9 +538,9 @@ export function Sidebar({
         )}
       </div>
 
-      {/* Subtle Footer Note */}
-      <div className="px-5 py-3 border-t border-slate-200 text-[11px] text-slate-400">
-        Stored locally in browser database
+      {/* Subtle Footer Attribution */}
+      <div className="px-4 py-3 border-t border-slate-200 text-[11px] text-slate-500">
+        TENICA Global Solutions · ProjForge
       </div>
     </div>
   );

@@ -26,13 +26,13 @@ interface PortfolioViewProps {
 }
 
 const PROJECT_COLORS = [
-  '#2563EB', // blue-600
+  '#8B2635', // TENICA crimson
+  '#1E293B', // slate-800
   '#0D9488', // teal-600
-  '#7C3AED', // violet-600
   '#D97706', // amber-600
-  '#DC2626', // red-600
-  '#4F46E5', // indigo-600
+  '#2563EB', // blue-600
   '#059669', // emerald-600
+  '#7C3AED', // violet-600
 ];
 
 interface MemberWorkloadRow {
@@ -156,7 +156,7 @@ export function PortfolioView({
         const curr = byProjectMap.get(proj.id) ?? {
           projectId: proj.id,
           projectKey: proj.key,
-          color: projectColorById.get(proj.id) ?? '#2563EB',
+          color: projectColorById.get(proj.id) ?? '#8B2635',
           points: 0,
           count: 0,
         };
@@ -233,7 +233,7 @@ export function PortfolioView({
 
       return {
         project,
-        color: projectColorById.get(project.id) ?? '#2563EB',
+        color: projectColorById.get(project.id) ?? '#8B2635',
         owner: project.ownerId ? memberById.get(project.ownerId) ?? null : null,
         altOwner: project.alternateOwnerId ? memberById.get(project.alternateOwnerId) ?? null : null,
         totalStories: stories.length,
@@ -359,7 +359,7 @@ export function PortfolioView({
               aria-label="Filter workload by project"
               value={workloadProjectFilter}
               onChange={(e) => setWorkloadProjectFilter(e.target.value)}
-              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600"
             >
               <option value="all">All Projects</option>
               {store.db.projects.map((p) => (
@@ -374,7 +374,7 @@ export function PortfolioView({
                 type="checkbox"
                 checked={includeDone}
                 onChange={(e) => setIncludeDone(e.target.checked)}
-                className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                className="rounded border-slate-300 text-brand-600 focus:ring-brand-600"
               />
               Include Done
             </label>
@@ -527,7 +527,7 @@ export function PortfolioView({
                                   className="w-2 h-2 rounded-xs shrink-0"
                                   style={{
                                     backgroundColor:
-                                      projectColorById.get(story.projectId) ?? '#2563EB',
+                                      projectColorById.get(story.projectId) ?? '#8B2635',
                                   }}
                                 />
                                 <span className="font-mono text-xs font-semibold text-slate-600 shrink-0">
@@ -536,7 +536,7 @@ export function PortfolioView({
                                 <button
                                   type="button"
                                   onClick={() => onOpenProjectStory(story.projectId, story.id)}
-                                  className="text-xs font-medium text-slate-900 hover:text-blue-600 truncate text-left"
+                                  className="text-xs font-medium text-slate-900 hover:text-brand-600 truncate text-left"
                                 >
                                   {story.title}
                                 </button>
@@ -620,7 +620,7 @@ export function PortfolioView({
                               {item.project.name}
                             </span>
                             {isActive && (
-                              <span className="text-[11px] font-medium text-blue-700">
+                              <span className="text-[11px] font-medium text-brand-700">
                                 · Active
                               </span>
                             )}

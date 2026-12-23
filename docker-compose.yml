@@ -1,0 +1,17 @@
+services:
+  projforge:
+    build: .
+    image: projforge:latest
+    container_name: projforge
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_PATH=/app/data/projforge.db
+    volumes:
+      - projforge-data:/app/data
+
+volumes:
+  projforge-data:

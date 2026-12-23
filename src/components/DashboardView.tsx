@@ -243,7 +243,7 @@ export function DashboardView({
             id="dashboard-scope"
             value={scopeReleaseId}
             onChange={(e) => setScopeReleaseId(e.target.value)}
-            className="px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600"
           >
             <option value="all">All Project Releases</option>
             {store.projectReleases.map((rel) => (
@@ -307,13 +307,13 @@ export function DashboardView({
                 /{metrics.totalPoints}
               </span>
             </span>
-            <span className="text-xs font-mono tabular-nums font-medium text-blue-700">
+            <span className="text-xs font-mono tabular-nums font-medium text-brand-700">
               {metrics.pointsPct}%
             </span>
           </div>
           <div className="mt-3 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
             <div
-              className="h-full bg-blue-600 transition-all duration-200"
+              className="h-full bg-brand-600 transition-all duration-200"
               style={{ width: `${metrics.pointsPct}%` }}
             />
           </div>
@@ -393,7 +393,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={onOpenNewRelease}
-              className="mt-4 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
+              className="mt-4 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
             >
               Create First Release
             </button>
@@ -501,7 +501,7 @@ export function DashboardView({
                         <div className="flex items-center gap-2.5">
                           <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-blue-600"
+                              className="h-full bg-brand-600"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -663,7 +663,7 @@ export function DashboardView({
                   <button
                     type="button"
                     onClick={onOpenCreateStory}
-                    className="mt-3 px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
+                    className="mt-3 px-3.5 py-1.5 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
                   >
                     Capture First Story
                   </button>

@@ -37,7 +37,7 @@ function uid(prefix: string): string {
 }
 
 interface HistorySnapshot {
-  db: WorkspaceDB;
+  db?: WorkspaceDB;
   label: string;
   timestamp: string;
   coalesceKey?: string;
@@ -55,6 +55,29 @@ export interface HistoryActionResult {
   label: string;
 }
 
+interface ServerHistoryMeta {
+  label: string;
+  timestamp: string;
+}
+
+interface ServerWorkspaceResponse {
+  initialized: boolean;
+  present?: WorkspaceDB;
+  updatedAt?: string;
+  past?: ServerHistoryMeta[];
+  future?: ServerHistoryMeta[];
+}
+
+interface ServerHistoryMutationResponse {
+  ok: boolean;
+  count?: number;
+  label?: string;
+  present?: WorkspaceDB;
+  updatedAt?: string;
+  past?: ServerHistoryMeta[];
+  future?: ServerHistoryMeta[];
+}
+
 function loadPersistedHistory(present: WorkspaceDB): HistoryState {
   try {
     const raw = window.sessionStorage.getItem(HISTORY_STORAGE_KEY);
@@ -70,12 +93,11 @@ function loadPersistedHistory(present: WorkspaceDB): HistoryState {
               (item): item is HistorySnapshot =>
                 Boolean(item) &&
                 typeof item === 'object' &&
-                'db' in item &&
                 'label' in item &&
                 typeof (item as HistorySnapshot).label === 'string'
             )
             .map((item) => ({
-              db: item.db,
+              ...(item.db ? { db: item.db } : {}),
               label: item.label,
               timestamp: item.timestamp || new Date().toISOString(),
             }))
@@ -123,6 +145,75 @@ function appendAudit(db: WorkspaceDB, spec: AuditSpec): AuditEntry[] {
   return [entry, ...existing].slice(0, MAX_AUDIT_ENTRIES);
 }
 
+function hydrateDatabase(parsed: WorkspaceDB | null | undefined): WorkspaceDB {
+  if (
+    !parsed ||
+    !Array.isArray(parsed.projects) ||
+    !Array.isArray(parsed.releases) ||
+    !Array.isArray(parsed.stories) ||
+    !Array.isArray(parsed.teamMembers)
+  ) {
+    return { ...createSeedDatabase(), auditLog: [] };
+  }
+  const fallbackOwnerId =
+    parsed.activeMemberId && parsed.teamMembers.some((m) => m.id === parsed.activeMemberId)
+      ? parsed.activeMemberId
+      : parsed.teamMembers[0]?.id ?? null;
+
+  const hydratedProjects: Project[] = parsed.projects.map((p) => {
+    const hasOwnerField = 'ownerId' in p && p.ownerId !== undefined;
+    const hasAltField = 'alternateOwnerId' in p && p.alternateOwnerId !== undefined;
+    const ownerId = hasOwnerField
+      ? p.ownerId
+      : p.id === 'proj-northstar' && parsed.teamMembers.some((m) => m.id === 'mem-priya')
+      ? 'mem-priya'
+      : fallbackOwnerId;
+    const defaultAlt =
+      p.id === 'proj-atlas' &&
+      parsed.teamMembers.some((m) => m.id === 'mem-david') &&
+      ownerId !== 'mem-david'
+        ? 'mem-david'
+        : p.id === 'proj-northstar' &&
+          parsed.teamMembers.some((m) => m.id === 'mem-maya') &&
+          ownerId !== 'mem-maya'
+        ? 'mem-maya'
+        : null;
+    return {
+      ...p,
+      ownerId,
+      alternateOwnerId: hasAltField ? p.alternateOwnerId : defaultAlt,
+    };
+  });
+
+  const auditLog = Array.isArray(parsed.auditLog)
+    ? parsed.auditLog.slice(0, MAX_AUDIT_ENTRIES)
+    : [];
+
+  // Seamlessly hydrate dependencies for workspaces created prior to schema v2
+  if (!Array.isArray(parsed.dependencies)) {
+    const seedDeps = createSeedDependencies().filter((dep) =>
+      hydratedProjects.some((p) => p.id === dep.projectId)
+    );
+    return {
+      ...parsed,
+      schemaVersion: 2,
+      projects: hydratedProjects,
+      dependencies: seedDeps,
+      auditLog,
+      nextDependencySeqByProject: {
+        'proj-atlas': 107,
+        'proj-northstar': 202,
+        ...(parsed.nextDependencySeqByProject ?? {}),
+      },
+    };
+  }
+  return {
+    ...parsed,
+    projects: hydratedProjects,
+    auditLog,
+  };
+}
+
 function loadDatabase(): WorkspaceDB {
   try {
     let raw = window.localStorage.getItem(STORAGE_KEY);
@@ -144,70 +235,7 @@ function loadDatabase(): WorkspaceDB {
       return seed;
     }
     const parsed = JSON.parse(raw) as WorkspaceDB;
-    if (
-      !parsed ||
-      !Array.isArray(parsed.projects) ||
-      !Array.isArray(parsed.releases) ||
-      !Array.isArray(parsed.stories) ||
-      !Array.isArray(parsed.teamMembers)
-    ) {
-      return { ...createSeedDatabase(), auditLog: [] };
-    }
-    const fallbackOwnerId =
-      parsed.activeMemberId && parsed.teamMembers.some((m) => m.id === parsed.activeMemberId)
-        ? parsed.activeMemberId
-        : parsed.teamMembers[0]?.id ?? null;
-
-    const hydratedProjects: Project[] = parsed.projects.map((p) => {
-      const hasOwnerField = 'ownerId' in p && p.ownerId !== undefined;
-      const hasAltField = 'alternateOwnerId' in p && p.alternateOwnerId !== undefined;
-      const ownerId = hasOwnerField
-        ? p.ownerId
-        : p.id === 'proj-northstar' && parsed.teamMembers.some((m) => m.id === 'mem-priya')
-        ? 'mem-priya'
-        : fallbackOwnerId;
-      const defaultAlt =
-        p.id === 'proj-atlas' &&
-        parsed.teamMembers.some((m) => m.id === 'mem-david') &&
-        ownerId !== 'mem-david'
-          ? 'mem-david'
-          : p.id === 'proj-northstar' &&
-            parsed.teamMembers.some((m) => m.id === 'mem-maya') &&
-            ownerId !== 'mem-maya'
-          ? 'mem-maya'
-          : null;
-      return {
-        ...p,
-        ownerId,
-        alternateOwnerId: hasAltField ? p.alternateOwnerId : defaultAlt,
-      };
-    });
-
-    const auditLog = Array.isArray(parsed.auditLog) ? parsed.auditLog.slice(0, MAX_AUDIT_ENTRIES) : [];
-
-    // Seamlessly hydrate dependencies for workspaces created prior to schema v2
-    if (!Array.isArray(parsed.dependencies)) {
-      const seedDeps = createSeedDependencies().filter((dep) =>
-        hydratedProjects.some((p) => p.id === dep.projectId)
-      );
-      return {
-        ...parsed,
-        schemaVersion: 2,
-        projects: hydratedProjects,
-        dependencies: seedDeps,
-        auditLog,
-        nextDependencySeqByProject: {
-          'proj-atlas': 107,
-          'proj-northstar': 202,
-          ...(parsed.nextDependencySeqByProject ?? {}),
-        },
-      };
-    }
-    return {
-      ...parsed,
-      projects: hydratedProjects,
-      auditLog,
-    };
+    return hydrateDatabase(parsed);
   } catch {
     return { ...createSeedDatabase(), auditLog: [] };
   }
@@ -255,8 +283,82 @@ export function useWorkspaceStore() {
   const [history, setHistory] = useState<HistoryState>(() =>
     loadPersistedHistory(loadDatabase())
   );
+  const [storageEngine, setStorageEngine] = useState<'sqlite' | 'browser'>('browser');
   const historyRef = useRef<HistoryState>(history);
   historyRef.current = history;
+
+  // FIFO promise chain so rapid edits, undo, and redo hit SQLite in exact order
+  const syncQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const localMutationSeqRef = useRef(0);
+
+  const enqueueSync = useCallback((task: () => Promise<void>) => {
+    syncQueueRef.current = syncQueueRef.current
+      .then(task)
+      .catch(() => {
+        // Keep queue alive if a transient network error occurs
+      });
+  }, []);
+
+  const applyServerSnapshot = useCallback(
+    (present: WorkspaceDB, pastMeta?: ServerHistoryMeta[], futureMeta?: ServerHistoryMeta[]) => {
+      const hydrated = hydrateDatabase(present);
+      const nextState: HistoryState = {
+        present: hydrated,
+        past: Array.isArray(pastMeta)
+          ? pastMeta.map((item) => ({ label: item.label, timestamp: item.timestamp }))
+          : [],
+        future: Array.isArray(futureMeta)
+          ? futureMeta.map((item) => ({ label: item.label, timestamp: item.timestamp }))
+          : [],
+      };
+      historyRef.current = nextState;
+      setHistory(nextState);
+    },
+    []
+  );
+
+  // Hydrate authoritative workspace + undo/redo stacks from container SQLite database
+  useEffect(() => {
+    let cancelled = false;
+    const seqAtMount = localMutationSeqRef.current;
+
+    enqueueSync(async () => {
+      try {
+        const res = await fetch('/api/workspace', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = (await res.json()) as ServerWorkspaceResponse;
+        if (cancelled) return;
+
+        if (data.initialized && data.present) {
+          setStorageEngine('sqlite');
+          // Only overwrite if user hasn't already made edits before hydration finished
+          if (localMutationSeqRef.current === seqAtMount) {
+            applyServerSnapshot(data.present, data.past, data.future);
+          }
+          return;
+        }
+
+        // First boot with empty SQLite database: seed it with current workspace
+        const bootRes = await fetch('/api/workspace/bootstrap', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ db: historyRef.current.present }),
+        });
+        if (!bootRes.ok || cancelled) return;
+        const bootData = (await bootRes.json()) as ServerWorkspaceResponse;
+        setStorageEngine('sqlite');
+        if (bootData.present && localMutationSeqRef.current === seqAtMount) {
+          applyServerSnapshot(bootData.present, bootData.past, bootData.future);
+        }
+      } catch {
+        // Static-only / offline fallback continues using browser storage cleanly
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [enqueueSync, applyServerSnapshot]);
 
   const db = history.present;
 
@@ -272,7 +374,7 @@ export function useWorkspaceStore() {
     try {
       const stripMeta = (items: HistorySnapshot[]) =>
         items.map(({ db: snapDb, label, timestamp }) => ({
-          db: snapDb,
+          ...(snapDb ? { db: snapDb } : {}),
           label,
           timestamp,
         }));
@@ -302,53 +404,53 @@ export function useWorkspaceStore() {
       const coalesceKey = options?.coalesceKey;
       const coalesceWindowMs = options?.coalesceWindowMs ?? DEFAULT_COALESCE_MS;
 
-      setHistory((curr) => {
-        const prev = curr.present;
-        const rawNext = updater(prev);
-        if (rawNext === prev) return curr;
+      const curr = historyRef.current;
+      const prev = curr.present;
+      const rawNext = updater(prev);
+      if (rawNext === prev) return;
 
-        const nowIso = new Date().toISOString();
-        const nowMs = Date.now();
-        const auditSpec =
-          typeof options?.audit === 'function' ? options.audit(prev, rawNext) : options?.audit;
+      const nowIso = new Date().toISOString();
+      const nowMs = Date.now();
+      const auditSpec =
+        typeof options?.audit === 'function' ? options.audit(prev, rawNext) : options?.audit;
 
-        const lastPast = curr.past[curr.past.length - 1];
-        const canCoalesce =
-          recordHistory &&
-          Boolean(coalesceKey) &&
-          curr.future.length === 0 &&
-          Boolean(lastPast) &&
-          lastPast.coalesceKey === coalesceKey &&
-          lastPast.coalesceAt !== undefined &&
-          nowMs - lastPast.coalesceAt <= coalesceWindowMs;
+      const lastPast = curr.past[curr.past.length - 1];
+      const canCoalesce =
+        recordHistory &&
+        Boolean(coalesceKey) &&
+        curr.future.length === 0 &&
+        Boolean(lastPast) &&
+        lastPast.coalesceKey === coalesceKey &&
+        lastPast.coalesceAt !== undefined &&
+        nowMs - lastPast.coalesceAt <= coalesceWindowMs;
 
-        let nextAuditLog = rawNext.auditLog ?? prev.auditLog ?? [];
-        if (auditSpec) {
-          if (canCoalesce && nextAuditLog.length > 0) {
-            const appended = appendAudit(rawNext, auditSpec);
-            nextAuditLog = [appended[0], ...nextAuditLog.slice(1)].slice(0, MAX_AUDIT_ENTRIES);
-          } else {
-            nextAuditLog = appendAudit(rawNext, auditSpec);
-          }
+      let nextAuditLog = rawNext.auditLog ?? prev.auditLog ?? [];
+      if (auditSpec) {
+        if (canCoalesce && nextAuditLog.length > 0) {
+          const appended = appendAudit(rawNext, auditSpec);
+          nextAuditLog = [appended[0], ...nextAuditLog.slice(1)].slice(0, MAX_AUDIT_ENTRIES);
+        } else {
+          nextAuditLog = appendAudit(rawNext, auditSpec);
         }
+      }
 
-        const nextWithMeta: WorkspaceDB = {
-          ...rawNext,
-          lastSavedAt: nowIso,
-          auditLog: nextAuditLog,
+      const nextWithMeta: WorkspaceDB = {
+        ...rawNext,
+        lastSavedAt: nowIso,
+        auditLog: nextAuditLog,
+      };
+
+      const snapshotLabel = auditSpec?.summary ?? 'Workspace change';
+
+      let nextState: HistoryState;
+      if (!recordHistory) {
+        nextState = {
+          ...curr,
+          present: nextWithMeta,
         };
-
-        if (!recordHistory) {
-          return {
-            ...curr,
-            present: nextWithMeta,
-          };
-        }
-
-        const snapshotLabel = auditSpec?.summary ?? 'Workspace change';
-
-        if (canCoalesce && lastPast) {
-          const updatedPast = [
+      } else if (canCoalesce && lastPast) {
+        nextState = {
+          past: [
             ...curr.past.slice(0, -1),
             {
               ...lastPast,
@@ -356,15 +458,12 @@ export function useWorkspaceStore() {
               timestamp: nowIso,
               coalesceAt: nowMs,
             },
-          ];
-          return {
-            past: updatedPast,
-            present: nextWithMeta,
-            future: [],
-          };
-        }
-
-        return {
+          ],
+          present: nextWithMeta,
+          future: [],
+        };
+      } else {
+        nextState = {
           past: [
             ...curr.past,
             {
@@ -377,133 +476,191 @@ export function useWorkspaceStore() {
           present: nextWithMeta,
           future: [],
         };
+      }
+
+      localMutationSeqRef.current += 1;
+      historyRef.current = nextState;
+      setHistory(nextState);
+
+      enqueueSync(async () => {
+        const res = await fetch('/api/workspace/commit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            db: nextWithMeta,
+            recordHistory,
+            label: snapshotLabel,
+            coalesceKey: coalesceKey ?? null,
+            coalesceWindowMs,
+          }),
+        });
+        if (res.ok) {
+          setStorageEngine('sqlite');
+        }
       });
     },
-    []
+    [enqueueSync]
   );
 
-  // --- Undo / Redo ---
-  const undo = useCallback((steps = 1): HistoryActionResult | null => {
-    const snapshot = historyRef.current;
-    if (snapshot.past.length === 0 || steps < 1) return null;
-    const count = Math.min(steps, snapshot.past.length);
-    const targetEntry = snapshot.past[snapshot.past.length - count];
-    const result: HistoryActionResult = { count, label: targetEntry.label };
+  // --- Undo / Redo (transactional in SQLite + instant UI update) ---
+  const undo = useCallback(
+    (steps = 1): HistoryActionResult | null => {
+      const curr = historyRef.current;
+      if (curr.past.length === 0 || steps < 1) return null;
 
-    setHistory((curr) => {
-      if (curr.past.length === 0) return curr;
       const actualCount = Math.min(steps, curr.past.length);
       const removed = curr.past.slice(curr.past.length - actualCount);
       const nextPast = curr.past.slice(0, curr.past.length - actualCount);
       const target = removed[0];
-      const nowIso = new Date().toISOString();
+      const result: HistoryActionResult = { count: actualCount, label: target.label };
+      const mySeq = ++localMutationSeqRef.current;
 
-      // Reconstruct the future stack so stepping forward replays each undone change accurately
-      const addedFuture: HistorySnapshot[] = [];
-      for (let i = 0; i < removed.length; i++) {
-        const nextDb = i === removed.length - 1 ? curr.present : removed[i + 1].db;
-        addedFuture.push({
-          db: nextDb,
-          label: removed[i].label,
-          timestamp: removed[i].timestamp,
-        });
+      // If full snapshot is cached locally, apply immediately for zero-lag UI
+      if (target.db) {
+        const nowIso = new Date().toISOString();
+        const addedFuture: HistorySnapshot[] = removed.map((row, idx) => ({
+          db: idx === removed.length - 1 ? curr.present : removed[idx + 1].db,
+          label: row.label,
+          timestamp: row.timestamp,
+        }));
+
+        const liveAudit = curr.present.auditLog ?? [];
+        const summary =
+          actualCount === 1
+            ? `Undid: ${target.label}`
+            : `Undid ${actualCount} changes (back to before "${target.label}")`;
+
+        const restored: WorkspaceDB = {
+          ...target.db,
+          lastSavedAt: nowIso,
+          auditLog: appendAudit(
+            { ...target.db, auditLog: liveAudit },
+            {
+              entityType: 'workspace',
+              action: 'undo',
+              summary,
+              projectId: target.db.activeProjectId,
+            }
+          ),
+        };
+
+        const nextState: HistoryState = {
+          past: nextPast,
+          present: restored,
+          future: [...addedFuture, ...curr.future].slice(0, MAX_UNDO_HISTORY),
+        };
+        historyRef.current = nextState;
+        setHistory(nextState);
       }
 
-      const liveAudit = curr.present.auditLog ?? [];
-      const summary =
-        actualCount === 1
-          ? `Undid: ${target.label}`
-          : `Undid ${actualCount} changes (back to before "${target.label}")`;
+      // Persist the transactional rollback in SQLite (and hydrate restored DB if snapshot lived only on disk)
+      const needsServerHydration = !target.db;
+      enqueueSync(async () => {
+        const res = await fetch('/api/workspace/undo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ steps: actualCount }),
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as ServerHistoryMutationResponse;
+        setStorageEngine('sqlite');
+        if (needsServerHydration && data.present && localMutationSeqRef.current === mySeq) {
+          applyServerSnapshot(data.present, data.past, data.future);
+        }
+      });
 
-      const restored: WorkspaceDB = {
-        ...target.db,
-        lastSavedAt: nowIso,
-        auditLog: appendAudit(
-          { ...target.db, auditLog: liveAudit },
-          {
-            entityType: 'workspace',
-            action: 'undo',
-            summary,
-            projectId: target.db.activeProjectId,
-          }
-        ),
-      };
-      return {
-        past: nextPast,
-        present: restored,
-        future: [...addedFuture, ...curr.future].slice(0, MAX_UNDO_HISTORY),
-      };
-    });
+      return result;
+    },
+    [enqueueSync, applyServerSnapshot]
+  );
 
-    return result;
-  }, []);
+  const redo = useCallback(
+    (steps = 1): HistoryActionResult | null => {
+      const curr = historyRef.current;
+      if (curr.future.length === 0 || steps < 1) return null;
 
-  const redo = useCallback((steps = 1): HistoryActionResult | null => {
-    const snapshot = historyRef.current;
-    if (snapshot.future.length === 0 || steps < 1) return null;
-    const count = Math.min(steps, snapshot.future.length);
-    const targetEntry = snapshot.future[count - 1];
-    const result: HistoryActionResult = { count, label: targetEntry.label };
-
-    setHistory((curr) => {
-      if (curr.future.length === 0) return curr;
       const actualCount = Math.min(steps, curr.future.length);
       const applied = curr.future.slice(0, actualCount);
       const nextFuture = curr.future.slice(actualCount);
       const target = applied[applied.length - 1];
-      const nowIso = new Date().toISOString();
+      const result: HistoryActionResult = { count: actualCount, label: target.label };
+      const mySeq = ++localMutationSeqRef.current;
 
-      const addedPast: HistorySnapshot[] = [];
-      for (let i = 0; i < applied.length; i++) {
-        const prevDb = i === 0 ? curr.present : applied[i - 1].db;
-        addedPast.push({
-          db: prevDb,
-          label: applied[i].label,
-          timestamp: applied[i].timestamp,
-        });
+      if (target.db) {
+        const nowIso = new Date().toISOString();
+        const addedPast: HistorySnapshot[] = applied.map((row, idx) => ({
+          db: idx === 0 ? curr.present : applied[idx - 1].db,
+          label: row.label,
+          timestamp: row.timestamp,
+        }));
+
+        const liveAudit = curr.present.auditLog ?? [];
+        const summary =
+          actualCount === 1
+            ? `Redid: ${target.label}`
+            : `Redid ${actualCount} changes (through "${target.label}")`;
+
+        const restored: WorkspaceDB = {
+          ...target.db,
+          lastSavedAt: nowIso,
+          auditLog: appendAudit(
+            { ...target.db, auditLog: liveAudit },
+            {
+              entityType: 'workspace',
+              action: 'redo',
+              summary,
+              projectId: target.db.activeProjectId,
+            }
+          ),
+        };
+
+        const nextState: HistoryState = {
+          past: [...curr.past, ...addedPast].slice(-MAX_UNDO_HISTORY),
+          present: restored,
+          future: nextFuture,
+        };
+        historyRef.current = nextState;
+        setHistory(nextState);
       }
 
-      const liveAudit = curr.present.auditLog ?? [];
-      const summary =
-        actualCount === 1
-          ? `Redid: ${target.label}`
-          : `Redid ${actualCount} changes (through "${target.label}")`;
+      const needsServerHydration = !target.db;
+      enqueueSync(async () => {
+        const res = await fetch('/api/workspace/redo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ steps: actualCount }),
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as ServerHistoryMutationResponse;
+        setStorageEngine('sqlite');
+        if (needsServerHydration && data.present && localMutationSeqRef.current === mySeq) {
+          applyServerSnapshot(data.present, data.past, data.future);
+        }
+      });
 
-      const restored: WorkspaceDB = {
-        ...target.db,
-        lastSavedAt: nowIso,
-        auditLog: appendAudit(
-          { ...target.db, auditLog: liveAudit },
-          {
-            entityType: 'workspace',
-            action: 'redo',
-            summary,
-            projectId: target.db.activeProjectId,
-          }
-        ),
-      };
-      return {
-        past: [...curr.past, ...addedPast].slice(-MAX_UNDO_HISTORY),
-        present: restored,
-        future: nextFuture,
-      };
-    });
-
-    return result;
-  }, []);
+      return result;
+    },
+    [enqueueSync, applyServerSnapshot]
+  );
 
   const clearHistory = useCallback(() => {
-    setHistory((curr) => ({
+    localMutationSeqRef.current += 1;
+    const nextState: HistoryState = {
       past: [],
-      present: curr.present,
+      present: historyRef.current.present,
       future: [],
-    }));
+    };
+    historyRef.current = nextState;
+    setHistory(nextState);
     try {
       window.sessionStorage.removeItem(HISTORY_STORAGE_KEY);
     } catch {
       // Ignore storage errors
     }
-  }, []);
+    enqueueSync(async () => {
+      await fetch('/api/workspace/history/clear', { method: 'POST' });
+    });
+  }, [enqueueSync]);
 
   const clearAuditLog = useCallback(() => {
     mutate((prev) => ({ ...prev, auditLog: [] }), { recordHistory: false });
@@ -2362,6 +2519,7 @@ export function useWorkspaceStore() {
 
   return {
     db,
+    storageEngine,
     activeProject,
     activeMember,
     canDeleteActiveProject,

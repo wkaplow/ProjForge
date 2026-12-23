@@ -113,10 +113,10 @@ function statusBarColors(status: ReleaseStatus): {
       };
     case 'active':
       return {
-        track: 'bg-blue-100/80',
-        fill: 'bg-blue-600/25',
-        border: 'border-blue-300',
-        marker: 'bg-blue-600',
+        track: 'bg-brand-50/80',
+        fill: 'bg-brand-500/25',
+        border: 'border-brand-300',
+        marker: 'bg-brand-600',
       };
     default:
       return {
@@ -158,10 +158,10 @@ function dependencyMarkerStyle(status: DependencyStatus): {
       };
     default:
       return {
-        diamond: 'bg-blue-600 border-blue-700',
-        barBg: 'bg-blue-50/70',
-        barBorder: 'border-blue-300',
-        text: 'text-blue-800',
+        diamond: 'bg-brand-600 border-brand-700',
+        barBg: 'bg-brand-50/70',
+        barBorder: 'border-brand-300',
+        text: 'text-brand-700',
       };
   }
 }
@@ -548,7 +548,7 @@ export function ReleaseTimelineView({
             <button
               type="button"
               onClick={onOpenNewRelease}
-              className="mt-4 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
+              className="mt-4 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
             >
               Create First Release
             </button>
@@ -570,7 +570,7 @@ export function ReleaseTimelineView({
                       style={{ width: `${col.widthPct}%` }}
                       className={`px-2.5 py-2.5 text-xs font-mono tabular-nums border-r last:border-r-0 border-slate-200 truncate ${
                         col.isToday
-                          ? 'bg-blue-50/70 text-blue-700 font-semibold'
+                          ? 'bg-brand-50/70 text-brand-700 font-semibold'
                           : 'text-slate-600'
                       }`}
                     >
@@ -582,7 +582,7 @@ export function ReleaseTimelineView({
                       style={{ left: `${timelineAxis.todayPct}%` }}
                       className="absolute top-0 bottom-0 pointer-events-none z-10"
                     >
-                      <span className="inline-block -translate-x-1/2 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-white bg-blue-600 rounded-b">
+                      <span className="inline-block -translate-x-1/2 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-white bg-brand-600 rounded-b">
                         Today
                       </span>
                     </div>
@@ -720,7 +720,7 @@ export function ReleaseTimelineView({
                           {timelineAxis.todayPct !== null && (
                             <div
                               style={{ left: `${timelineAxis.todayPct}%` }}
-                              className="absolute top-0 bottom-0 w-px bg-blue-500/60 pointer-events-none z-10"
+                              className="absolute top-0 bottom-0 w-px bg-brand-500/60 pointer-events-none z-10"
                             />
                           )}
 
@@ -736,7 +736,7 @@ export function ReleaseTimelineView({
                               title={`${release.version} ${release.name}: ${row.startIso} to ${release.targetDate} (${pct}% done, ${donePoints}/${totalPoints} pts)`}
                               className={`relative z-10 h-9 border ${colors.border} ${
                                 colors.track
-                              } overflow-hidden text-left transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                              } overflow-hidden text-left transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
                                 bar.clippedLeft ? 'rounded-l-none' : 'rounded-l-lg'
                               } ${bar.clippedRight ? 'rounded-r-none' : 'rounded-r-lg'}`}
                             >
@@ -773,7 +773,7 @@ export function ReleaseTimelineView({
                               <button
                                 type="button"
                                 onClick={() => jumpToDate(release.targetDate)}
-                                className="text-blue-600 hover:text-blue-700 font-medium whitespace-nowrap"
+                                className="text-brand-600 hover:text-brand-700 font-medium whitespace-nowrap"
                               >
                                 Jump to target
                               </button>
@@ -800,7 +800,7 @@ export function ReleaseTimelineView({
                                   dep.dueDate ? ` · Due ${dep.dueDate}` : ''
                                 })`}
                                 aria-label={`Dependency ${dep.code}: ${dep.title}`}
-                                className="absolute bottom-1 -translate-x-1/2 z-20 p-0.5 group/marker focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
+                                className="absolute bottom-1 -translate-x-1/2 z-20 p-0.5 group/marker focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 rounded"
                               >
                                 <span
                                   className={`block w-2.5 h-2.5 rotate-45 border ${mStyle.diamond} shadow-xs group-hover/marker:scale-125 transition-transform`}
@@ -869,7 +869,7 @@ export function ReleaseTimelineView({
                                     className="pl-10 pr-4 py-2.5 border-r border-slate-200 text-left flex items-center justify-between gap-2 min-w-0"
                                   >
                                     <div className="min-w-0">
-                                      <div className="text-xs font-medium text-slate-800 truncate hover:text-blue-600">
+                                      <div className="text-xs font-medium text-slate-800 truncate group-hover/row:text-brand-700">
                                         <span className="font-mono text-[11px] text-slate-500 mr-1.5">
                                           {story.code}
                                         </span>
@@ -906,7 +906,7 @@ export function ReleaseTimelineView({
                                     {timelineAxis.todayPct !== null && (
                                       <div
                                         style={{ left: `${timelineAxis.todayPct}%` }}
-                                        className="absolute top-0 bottom-0 w-px bg-blue-500/40 pointer-events-none z-10"
+                                        className="absolute top-0 bottom-0 w-px bg-brand-500/40 pointer-events-none z-10"
                                       />
                                     )}
 
@@ -918,7 +918,7 @@ export function ReleaseTimelineView({
                                           left: `${storyBar.leftPct}%`,
                                           width: `${storyBar.widthPct}%`,
                                         }}
-                                        className="relative z-10 h-5 rounded border border-slate-200 bg-white overflow-hidden hover:border-blue-400 transition-colors"
+                                        className="relative z-10 h-5 rounded border border-slate-200 bg-white overflow-hidden hover:border-brand-300 transition-colors"
                                         title={`${story.code}: ${story.title} (${storyStatusMeta.label}, ${storyPct}%)`}
                                       >
                                         <div
@@ -952,7 +952,7 @@ export function ReleaseTimelineView({
                                     <button
                                       type="button"
                                       onClick={() => onOpenReleaseDependencies(release.id)}
-                                      className="font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+                                      className="font-medium text-brand-600 hover:text-brand-700 whitespace-nowrap"
                                     >
                                       Manage
                                     </button>
@@ -998,7 +998,7 @@ export function ReleaseTimelineView({
                                       className="pl-10 pr-4 py-2.5 border-r border-slate-200 text-left flex items-center justify-between gap-2 min-w-0"
                                     >
                                       <div className="min-w-0">
-                                        <div className="text-xs font-medium text-slate-800 truncate hover:text-blue-600">
+                                        <div className="text-xs font-medium text-slate-800 truncate group-hover/row:text-brand-700">
                                           <span className="font-mono text-[11px] text-slate-500 mr-1.5">
                                             {dep.code}
                                           </span>
@@ -1041,7 +1041,7 @@ export function ReleaseTimelineView({
                                       {timelineAxis.todayPct !== null && (
                                         <div
                                           style={{ left: `${timelineAxis.todayPct}%` }}
-                                          className="absolute top-0 bottom-0 w-px bg-blue-500/40 pointer-events-none z-10"
+                                          className="absolute top-0 bottom-0 w-px bg-brand-500/40 pointer-events-none z-10"
                                         />
                                       )}
 
@@ -1078,7 +1078,7 @@ export function ReleaseTimelineView({
                                           <button
                                             type="button"
                                             onClick={() => jumpToDate(depDueIso)}
-                                            className="font-sans text-blue-600 hover:text-blue-700 font-medium whitespace-nowrap"
+                                            className="font-sans text-brand-600 hover:text-brand-700 font-medium whitespace-nowrap"
                                           >
                                             Jump
                                           </button>

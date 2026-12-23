@@ -94,7 +94,7 @@ function SortableCriterionItem({
       style={style}
       className={`group flex items-start gap-2.5 py-2 px-2.5 rounded-lg border transition-colors ${
         isDragging
-          ? 'bg-blue-50 border-blue-300 shadow-sm z-20 relative'
+          ? 'bg-brand-50/60 border-brand-300 shadow-sm z-20 relative'
           : 'bg-white border-slate-200 hover:border-slate-300'
       }`}
     >
@@ -111,7 +111,7 @@ function SortableCriterionItem({
       <button
         type="button"
         onClick={onToggle}
-        className="mt-0.5 text-slate-400 hover:text-blue-600 shrink-0"
+        className="mt-0.5 text-slate-400 hover:text-brand-600 shrink-0"
         aria-label={criterion.verified ? 'Mark unverified' : 'Verify acceptance criterion'}
       >
         {criterion.verified ? (
@@ -139,7 +139,7 @@ function SortableCriterionItem({
             }}
             rows={2}
             autoFocus
-            className="w-full text-xs text-slate-900 bg-slate-50 border border-blue-500 rounded p-1.5 focus:outline-none"
+            className="w-full text-xs text-slate-900 bg-slate-50 border border-brand-300 rounded p-1.5 focus:outline-none"
           />
         ) : (
           <p
@@ -193,7 +193,7 @@ function SortableSubtaskItem({
       ref={setNodeRef}
       style={style}
       className={`group flex items-center gap-2 py-1.5 px-2 rounded-md ${
-        isDragging ? 'bg-blue-50 shadow-xs z-20 relative' : 'hover:bg-slate-100/80'
+        isDragging ? 'bg-brand-50 shadow-xs z-20 relative' : 'hover:bg-slate-100/80'
       }`}
     >
       <button
@@ -209,7 +209,7 @@ function SortableSubtaskItem({
         type="checkbox"
         checked={subtask.completed}
         onChange={onToggle}
-        className="rounded border-slate-300 text-blue-600 focus:ring-blue-600 shrink-0"
+        className="rounded border-slate-300 text-brand-600 focus:ring-brand-600 shrink-0"
       />
       <span
         className={`flex-1 text-xs min-w-0 truncate ${
@@ -313,7 +313,7 @@ function SortableTaskBlock({
       style={style}
       className={`rounded-lg border transition-colors ${
         isDragging
-          ? 'bg-blue-50 border-blue-300 shadow-md z-20 relative'
+          ? 'border-brand-400 bg-brand-50/40 shadow-md z-20 relative'
           : 'bg-white border-slate-200'
       }`}
     >
@@ -353,7 +353,7 @@ function SortableTaskBlock({
                 }
               }}
               autoFocus
-              className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-blue-500 rounded px-1.5 py-0.5 focus:outline-none"
+              className="w-full text-xs font-medium text-slate-900 bg-slate-50 border border-brand-300 rounded px-1.5 py-0.5 focus:outline-none"
             />
           ) : (
             <button
@@ -413,7 +413,7 @@ function SortableTaskBlock({
               })
             }
             aria-label="Estimated hours"
-            className="w-11 text-right bg-transparent hover:bg-slate-50 border border-transparent focus:border-blue-500 rounded px-1 py-0.5 focus:outline-none"
+            className="w-11 text-right bg-transparent hover:bg-slate-50 border border-transparent focus:border-brand-500 rounded px-1 py-0.5 focus:outline-none"
           />
           <span>h</span>
         </div>
@@ -482,7 +482,7 @@ function SortableTaskBlock({
             {newSubtaskTitle.trim() && (
               <button
                 type="submit"
-                className="text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+                className="text-xs font-medium text-brand-600 hover:text-brand-700 whitespace-nowrap"
               >
                 Add
               </button>
@@ -680,7 +680,7 @@ export function StoryDrawer({
               type="text"
               value={story.title}
               onChange={(e) => store.updateStory(story.id, { title: e.target.value })}
-              className="w-full font-display text-xl font-bold text-slate-900 bg-transparent border-b border-transparent hover:border-slate-200 focus:border-blue-600 pb-1 focus:outline-none"
+              className="w-full font-display text-xl font-bold text-slate-900 bg-transparent border-b border-transparent hover:border-slate-200 focus:border-brand-600 pb-1 focus:outline-none"
             />
           </div>
 
@@ -693,7 +693,7 @@ export function StoryDrawer({
                 onChange={(e) =>
                   store.updateStory(story.id, { status: e.target.value as StoryStatus })
                 }
-                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               >
                 {(Object.keys(STORY_STATUS_META) as StoryStatus[]).map((key) => (
                   <option key={key} value={key}>
@@ -710,7 +710,7 @@ export function StoryDrawer({
                 onChange={(e) =>
                   store.updateStory(story.id, { priority: e.target.value as PriorityLevel })
                 }
-                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               >
                 {(Object.keys(PRIORITY_META) as PriorityLevel[]).map((key) => (
                   <option key={key} value={key}>
@@ -727,7 +727,7 @@ export function StoryDrawer({
                 onChange={(e) =>
                   store.updateStory(story.id, { releaseId: e.target.value || null })
                 }
-                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               >
                 <option value="">Unassigned Backlog</option>
                 {store.projectReleases.map((rel) => (
@@ -745,7 +745,7 @@ export function StoryDrawer({
                 onChange={(e) =>
                   store.updateStory(story.id, { assigneeId: e.target.value || null })
                 }
-                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               >
                 <option value="">Unassigned</option>
                 {store.db.teamMembers.map((m) => (
@@ -763,7 +763,7 @@ export function StoryDrawer({
                 onChange={(e) =>
                   store.updateStory(story.id, { points: Number(e.target.value) })
                 }
-                className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               >
                 {[1, 2, 3, 5, 8, 13, 21].map((pt) => (
                   <option key={pt} value={pt}>
@@ -801,7 +801,7 @@ export function StoryDrawer({
                     }}
                     placeholder="New domain..."
                     aria-label="New domain name"
-                    className="min-w-0 flex-1 px-2 py-1.5 text-xs bg-white border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="min-w-0 flex-1 px-2 py-1.5 text-xs bg-white border border-brand-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
                   />
                   <button
                     type="submit"
@@ -839,7 +839,7 @@ export function StoryDrawer({
                     }
                   }}
                   aria-label="Domain area"
-                  className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
                 >
                   {store.projectDomainHierarchy.groups.map((g) => (
                     <option key={g.domain} value={g.domain}>
@@ -865,7 +865,7 @@ export function StoryDrawer({
                   value={story.asA}
                   onChange={(e) => store.updateStory(story.id, { asA: e.target.value })}
                   placeholder="e.g., B2B procurement buyer"
-                  className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+                  className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
                 />
               </div>
               <div className="flex items-center gap-3">
@@ -875,7 +875,7 @@ export function StoryDrawer({
                   value={story.iWant}
                   onChange={(e) => store.updateStory(story.id, { iWant: e.target.value })}
                   placeholder="e.g., to preview itemized regional tax before paying"
-                  className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+                  className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
                 />
               </div>
               <div className="flex items-center gap-3">
@@ -885,7 +885,7 @@ export function StoryDrawer({
                   value={story.soThat}
                   onChange={(e) => store.updateStory(story.id, { soThat: e.target.value })}
                   placeholder="e.g., invoice totals match internal purchase approvals"
-                  className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+                  className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
                 />
               </div>
             </div>
@@ -899,7 +899,7 @@ export function StoryDrawer({
                 value={story.description}
                 onChange={(e) => store.updateStory(story.id, { description: e.target.value })}
                 placeholder="Capture edge cases, dependencies, API contracts, or rollout constraints..."
-                className="w-full px-3 py-2 text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white leading-relaxed"
+                className="w-full px-3 py-2 text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white leading-relaxed"
               />
             </div>
           </div>
@@ -928,7 +928,7 @@ export function StoryDrawer({
                     onClose();
                     onOpenDependencies(story.releaseId ?? 'all');
                   }}
-                  className="text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap shrink-0"
+                  className="text-xs font-medium text-brand-600 hover:text-brand-700 whitespace-nowrap shrink-0"
                 >
                   Open Dependencies
                 </button>
@@ -997,7 +997,7 @@ export function StoryDrawer({
                               status: e.target.value as DependencyStatus,
                             })
                           }
-                          className={`text-xs font-medium bg-white border border-slate-200 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-600 ${depStatus.textClass}`}
+                          className={`text-xs font-medium bg-white border border-slate-200 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-brand-600 ${depStatus.textClass}`}
                         >
                           {(Object.keys(DEPENDENCY_STATUS_META) as DependencyStatus[]).map((k) => (
                             <option key={k} value={k} className="text-slate-900">
@@ -1031,7 +1031,7 @@ export function StoryDrawer({
                       store.toggleStoryDependencyLink(story.id, e.target.value);
                     }
                   }}
-                  className="flex-1 px-3 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+                  className="flex-1 px-3 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
                 >
                   <option value="">+ Link existing project dependency...</option>
                   {unlinkedDependencies.map((dep) => (
@@ -1097,7 +1097,7 @@ export function StoryDrawer({
                 value={newCriterion}
                 onChange={(e) => setNewCriterion(e.target.value)}
                 placeholder="Given ..., when ..., then ..."
-                className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+                className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
               />
               <button
                 type="submit"
@@ -1156,7 +1156,7 @@ export function StoryDrawer({
                 value={newTaskTitle}
                 onChange={(e) => setNewTaskTitle(e.target.value)}
                 placeholder="Add implementation task..."
-                className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+                className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
               />
               <div className="flex items-center gap-2 shrink-0">
                 <input
@@ -1167,12 +1167,12 @@ export function StoryDrawer({
                   value={newTaskHours}
                   onChange={(e) => setNewTaskHours(e.target.value)}
                   aria-label="Task estimate hours"
-                  className="w-16 px-2 py-2 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-16 px-2 py-2 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
                 />
                 <button
                   type="submit"
                   disabled={!newTaskTitle.trim()}
-                  className="px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-40 rounded-lg whitespace-nowrap shrink-0"
+                  className="px-3.5 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-40 rounded-lg whitespace-nowrap shrink-0"
                 >
                   Add Task
                 </button>

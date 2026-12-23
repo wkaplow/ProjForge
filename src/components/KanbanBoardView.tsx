@@ -89,7 +89,7 @@ function KanbanCardContent({
     <div
       className={`bg-white border rounded-lg p-3.5 text-left select-none ${
         isOverlay
-          ? 'border-blue-500 shadow-xl ring-2 ring-blue-500/20 w-72 cursor-grabbing'
+          ? 'border-brand-500 shadow-xl ring-2 ring-brand-500/20 w-72 cursor-grabbing'
           : blockedDeps.length > 0
           ? 'border-red-200 hover:border-red-300 transition-colors'
           : 'border-slate-200 hover:border-slate-300 transition-colors'
@@ -200,7 +200,7 @@ function KanbanCardContent({
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => onChangeStatus(e.target.value as StoryStatus)}
-            className="text-[11px] text-slate-500 hover:text-slate-900 bg-transparent border border-transparent hover:border-slate-200 rounded px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-blue-600 cursor-pointer"
+            className="text-[11px] text-slate-500 hover:text-slate-900 bg-transparent border border-transparent hover:border-slate-200 rounded px-1 py-0.5 focus:outline-none focus:ring-1 focus:ring-brand-600 cursor-pointer"
           >
             {COLUMNS.map((col) => (
               <option key={col} value={col}>
@@ -262,7 +262,7 @@ function SortableKanbanCard({
           onOpen();
         }
       }}
-      className={`group touch-none cursor-grab active:cursor-grabbing rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+      className={`group touch-none cursor-grab active:cursor-grabbing rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
         isDragging ? 'opacity-30' : ''
       }`}
     >
@@ -322,7 +322,7 @@ function KanbanColumn({
       ref={setNodeRef}
       className={`flex flex-col rounded-xl border transition-colors min-h-[460px] max-h-[calc(100vh-240px)] ${
         highlighted
-          ? 'bg-blue-50/60 border-blue-500 ring-1 ring-blue-500/20'
+          ? 'bg-brand-50/60 border-brand-500 ring-1 ring-brand-500/20'
           : 'bg-slate-100/70 border-slate-200'
       }`}
     >
@@ -343,7 +343,7 @@ function KanbanColumn({
           <button
             type="button"
             onClick={onAddStory}
-            className="p-0.5 text-slate-400 hover:text-blue-600 rounded"
+            className="p-0.5 text-slate-400 hover:text-brand-600 rounded"
             title={`Create story in ${meta.label}`}
             aria-label={`Create story in ${meta.label}`}
           >
@@ -362,7 +362,7 @@ function KanbanColumn({
             <div
               className={`h-28 rounded-lg border border-dashed flex flex-col items-center justify-center px-3 text-center transition-colors ${
                 highlighted
-                  ? 'border-blue-400 bg-blue-50/70 text-blue-700'
+                  ? 'border-brand-400 bg-brand-50/70 text-brand-700'
                   : 'border-slate-300 text-slate-500'
               }`}
             >
@@ -372,7 +372,7 @@ function KanbanColumn({
               <button
                 type="button"
                 onClick={onAddStory}
-                className="mt-1.5 text-xs font-medium text-blue-600 hover:text-blue-700"
+                className="mt-1.5 text-xs font-medium text-brand-600 hover:text-brand-700"
               >
                 + Add story
               </button>
@@ -676,7 +676,7 @@ export function KanbanBoardView({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter board stories..."
-            className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+            className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
           />
         </div>
 
@@ -684,7 +684,7 @@ export function KanbanBoardView({
           aria-label="Filter board by release"
           value={releaseFilter}
           onChange={(e) => onChangeReleaseFilter(e.target.value)}
-          className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
+          className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600"
         >
           <option value="all">All Releases</option>
           <option value="unassigned">Unassigned Only</option>
@@ -699,7 +699,7 @@ export function KanbanBoardView({
           aria-label="Filter board by priority"
           value={priorityFilter}
           onChange={(e) => setPriorityFilter(e.target.value as 'all' | PriorityLevel)}
-          className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
+          className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600"
         >
           <option value="all">All Priorities</option>
           <option value="critical">P0 Critical</option>
@@ -712,7 +712,7 @@ export function KanbanBoardView({
           aria-label="Filter board by assignee"
           value={assigneeFilter}
           onChange={(e) => setAssigneeFilter(e.target.value)}
-          className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600"
+          className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600"
         >
           <option value="all">All Assignees</option>
           <option value="unassigned">Unassigned</option>

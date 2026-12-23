@@ -160,7 +160,7 @@ export function CsvImportModal({
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <FileSpreadsheet className="w-5 h-5 text-blue-600 shrink-0" />
+            <FileSpreadsheet className="w-5 h-5 text-brand-600 shrink-0" />
             <div>
               <h2 className="font-display text-base font-bold text-slate-900">
                 Import CSV into {store.activeProject.key} — {store.activeProject.name}
@@ -246,7 +246,7 @@ export function CsvImportModal({
             <label
               className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
                 mode === 'upsert'
-                  ? 'bg-blue-50/50 border-blue-300'
+                  ? 'bg-brand-50/50 border-brand-300'
                   : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >
@@ -255,7 +255,7 @@ export function CsvImportModal({
                 name="csv-import-mode"
                 checked={mode === 'upsert'}
                 onChange={() => setMode('upsert')}
-                className="mt-0.5 text-blue-600 focus:ring-blue-600"
+                className="mt-0.5 text-brand-600 focus:ring-brand-600"
               />
               <div>
                 <div className="text-xs font-semibold text-slate-900">
@@ -270,7 +270,7 @@ export function CsvImportModal({
             <label
               className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
                 mode === 'append'
-                  ? 'bg-blue-50/50 border-blue-300'
+                  ? 'bg-brand-50/50 border-brand-300'
                   : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >
@@ -279,7 +279,7 @@ export function CsvImportModal({
                 name="csv-import-mode"
                 checked={mode === 'append'}
                 onChange={() => setMode('append')}
-                className="mt-0.5 text-blue-600 focus:ring-blue-600"
+                className="mt-0.5 text-brand-600 focus:ring-brand-600"
               />
               <div>
                 <div className="text-xs font-semibold text-slate-900">
@@ -321,7 +321,7 @@ export function CsvImportModal({
                   ? 'Code,Title,Status,Priority,Points,Release,Assignee,Domain\n,Add SSO audit log export,Ready,High,5,v2.4,Maya Chen,Security'
                   : 'Code,Title,Category,Status,Priority,Provider Team,Due Date,Release,Linked Stories\n,Firewall allowlist approval,Infrastructure,Open,High,Cloud Ops,2026-06-15,v2.4,ATL-101'
               }
-              className="w-full px-3 py-2 text-xs font-mono text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white"
+              className="w-full px-3 py-2 text-xs font-mono text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
             />
           </div>
 
@@ -345,7 +345,7 @@ export function CsvImportModal({
                         +{summary.creates} new
                       </span>
                       {summary.updates > 0 && (
-                        <span className="text-blue-700 font-medium">
+                        <span className="text-brand-700 font-medium">
                           ↻ {summary.updates} updates
                         </span>
                       )}
@@ -397,7 +397,7 @@ export function CsvImportModal({
                                     {row.error ? (
                                       <span className="text-red-700">Skip</span>
                                     ) : willUpdate ? (
-                                      <span className="text-blue-700 font-mono">
+                                      <span className="text-brand-700 font-mono">
                                         Update {row.matchedStoryCode}
                                       </span>
                                     ) : (
@@ -468,7 +468,7 @@ export function CsvImportModal({
                                     {row.error ? (
                                       <span className="text-red-700">Skip</span>
                                     ) : willUpdate ? (
-                                      <span className="text-blue-700 font-mono">
+                                      <span className="text-brand-700 font-mono">
                                         Update {row.matchedDependencyCode}
                                       </span>
                                     ) : (
@@ -541,7 +541,7 @@ export function CsvImportModal({
               type="button"
               disabled={summary.validCount === 0 || Boolean(summary.headerError)}
               onClick={handleCommit}
-              className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg whitespace-nowrap"
+              className="px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg whitespace-nowrap"
             >
               Import {summary.validCount > 0 ? `${summary.validCount} Rows` : 'CSV'}
             </button>

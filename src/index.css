@@ -4,6 +4,19 @@
   --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* TENICA Global Solutions Brand Crimson Scale */
+  --color-brand-50: #fdf2f4;
+  --color-brand-100: #fbe4e8;
+  --color-brand-200: #f5cbd3;
+  --color-brand-300: #eba3b1;
+  --color-brand-400: #dc6d83;
+  --color-brand-500: #b83b51;
+  --color-brand-600: #8b2635;
+  --color-brand-700: #731e2b;
+  --color-brand-800: #5e1823;
+  --color-brand-900: #4c141d;
+  --color-brand-950: #2b090f;
 }
 
 @layer base {

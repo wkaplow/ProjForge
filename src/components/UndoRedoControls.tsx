@@ -203,11 +203,11 @@ export function UndoRedoControls({
                               setMenuOpen(false);
                             }}
                             className={`w-full px-3.5 py-2 text-left flex items-start justify-between gap-2 transition-colors ${
-                              highlighted ? 'bg-blue-50 text-blue-900' : 'hover:bg-slate-50 text-slate-600'
+                              highlighted ? 'bg-brand-50 text-brand-900' : 'hover:bg-slate-50 text-slate-600'
                             }`}
                           >
                             <div className="flex items-start gap-2 min-w-0">
-                              <Redo2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-blue-600" />
+                              <Redo2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-brand-600" />
                               <span className="text-xs leading-snug break-words">
                                 {item.label}
                               </span>
@@ -224,12 +224,9 @@ export function UndoRedoControls({
                   </div>
                 )}
 
-                <div className="px-3.5 py-1.5 bg-slate-50 border-y border-slate-200 flex items-center justify-between text-[11px] font-medium text-slate-600">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-blue-600" aria-hidden="true" />
-                    Current workspace state
-                  </span>
-                  <span className="font-mono text-[10px] text-slate-400">Saved</span>
+                <div className="px-3.5 py-1.5 bg-slate-50 border-y border-slate-200 flex items-center justify-between text-[11px] font-medium text-slate-700">
+                  <span>Current workspace state</span>
+                  <span className="font-mono text-[10px] text-slate-500">Saved</span>
                 </div>
 
                 {undoHistory.length > 0 && (

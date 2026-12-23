@@ -176,14 +176,14 @@ function releaseProgress(releaseId: string, stories: UserStory[]) {
 }
 
 function statusBorderTint(status: ReleaseStatus, selected: boolean) {
-  if (selected) return 'border-blue-600 bg-blue-50/70';
+  if (selected) return 'border-brand-500 bg-brand-50/70';
   switch (status) {
     case 'shipped':
       return 'border-emerald-200 bg-emerald-50/50 hover:border-emerald-300';
     case 'at_risk':
       return 'border-amber-200 bg-amber-50/60 hover:border-amber-300';
     case 'active':
-      return 'border-blue-200 bg-blue-50/40 hover:border-blue-300';
+      return 'border-brand-200 bg-brand-50/40 hover:border-brand-300';
     default:
       return 'border-slate-200 bg-slate-50 hover:border-slate-300';
   }
@@ -198,7 +198,7 @@ function dependencyBorderTint(status: DependencyStatus) {
     case 'resolved':
       return 'border-emerald-300 bg-emerald-50/60 hover:border-emerald-400';
     default:
-      return 'border-blue-300 bg-blue-50/50 hover:border-blue-400';
+      return 'border-brand-200 bg-brand-50/50 hover:border-brand-300';
   }
 }
 
@@ -212,7 +212,7 @@ function dependencyDayTileClass(deps: DependencyItem[]) {
   if (deps.every((d) => d.status === 'resolved')) {
     return 'border border-dashed border-emerald-400 bg-emerald-50 text-emerald-800 font-semibold hover:bg-emerald-100/70';
   }
-  return 'border border-dashed border-blue-400 bg-blue-50 text-blue-800 font-semibold hover:bg-blue-100/70';
+  return 'border border-dashed border-brand-300 bg-brand-50 text-brand-800 font-semibold hover:bg-brand-100/70';
 }
 
 function DraggableCalendarRelease({
@@ -368,7 +368,7 @@ function CalendarDayCell({
         isWeekView ? 'min-h-[340px] p-2.5' : 'min-h-[112px] p-2'
       } border-b border-r border-slate-200 flex flex-col transition-colors ${
         isOver
-          ? 'bg-blue-50/80 ring-1 ring-inset ring-blue-500'
+          ? 'bg-brand-50/80 ring-1 ring-inset ring-brand-400'
           : inCurrentMonth
           ? 'bg-white'
           : 'bg-slate-50/70'
@@ -379,7 +379,7 @@ function CalendarDayCell({
           <span
             className={`text-xs font-mono tabular-nums inline-flex items-center justify-center ${
               isToday
-                ? 'w-6 h-6 rounded-md bg-blue-600 text-white font-semibold'
+                ? 'w-6 h-6 rounded-md bg-brand-600 text-white font-semibold'
                 : inCurrentMonth
                 ? 'text-slate-700 font-medium'
                 : 'text-slate-400'
@@ -395,7 +395,7 @@ function CalendarDayCell({
         <button
           type="button"
           onClick={() => onCreateReleaseOnDate(iso)}
-          className="opacity-0 group-hover/cell:opacity-100 focus:opacity-100 p-0.5 text-slate-400 hover:text-blue-600 rounded transition-opacity"
+          className="opacity-0 group-hover/cell:opacity-100 focus:opacity-100 p-0.5 text-slate-400 hover:text-brand-600 rounded transition-opacity"
           aria-label={`Schedule release on ${iso}`}
           title={`Schedule release on ${iso}`}
         >
@@ -824,9 +824,9 @@ export function ReleaseCalendarView({
                     <button
                       type="button"
                       onClick={() => focusRelease(rel)}
-                      className={`font-mono hover:text-blue-600 transition-colors whitespace-nowrap ${
+                      className={`font-mono hover:text-brand-700 transition-colors whitespace-nowrap ${
                         selectedReleaseId === rel.id
-                          ? 'text-blue-600 font-semibold'
+                          ? 'text-brand-700 font-semibold'
                           : 'text-slate-700'
                       }`}
                     >
@@ -853,7 +853,7 @@ export function ReleaseCalendarView({
                         <div
                           key={cell.iso}
                           className={`py-2 px-3 text-xs font-medium border-r last:border-r-0 border-slate-200 flex items-center justify-between gap-1 ${
-                            isToday ? 'text-blue-700 bg-blue-50/60' : 'text-slate-500'
+                            isToday ? 'text-brand-700 bg-brand-50/60' : 'text-slate-500'
                           }`}
                         >
                           <span>{cell.weekday}</span>
@@ -903,7 +903,7 @@ export function ReleaseCalendarView({
 
               <DragOverlay dropAnimation={null}>
                 {draggingRelease ? (
-                  <div className="px-2.5 py-2 rounded-md border border-blue-500 bg-white shadow-lg w-44">
+                  <div className="px-2.5 py-2 rounded-md border border-brand-400 bg-white shadow-lg w-44">
                     <div className="font-mono text-xs font-bold text-slate-900">
                       {draggingRelease.version}
                     </div>
@@ -912,7 +912,7 @@ export function ReleaseCalendarView({
                     </div>
                   </div>
                 ) : draggingDependency ? (
-                  <div className="px-2.5 py-2 rounded-md border border-dashed border-blue-500 bg-white shadow-lg w-44">
+                  <div className="px-2.5 py-2 rounded-md border border-dashed border-brand-400 bg-white shadow-lg w-44">
                     <div className="font-mono text-xs font-bold text-slate-900 flex items-center gap-1">
                       <Link2 className="w-3 h-3 text-slate-500" />
                       {draggingDependency.code}
@@ -950,7 +950,7 @@ export function ReleaseCalendarView({
                           setCursor({ year: m.year, month: m.month, day: 1 });
                           setMode('month');
                         }}
-                        className="text-[11px] font-medium text-blue-600 hover:text-blue-700"
+                        className="text-[11px] font-medium text-brand-600 hover:text-brand-700"
                       >
                         Expand
                       </button>
@@ -1003,13 +1003,13 @@ export function ReleaseCalendarView({
                               !cell.inCurrentMonth
                                 ? 'text-slate-300'
                                 : isSelectedDay
-                                ? 'bg-blue-600 text-white font-semibold'
+                                ? 'bg-brand-600 text-white font-semibold'
                                 : hasRelease
                                 ? 'bg-slate-900 text-white font-semibold hover:bg-slate-800'
                                 : hasDeps
                                 ? dependencyDayTileClass(dayDeps)
                                 : isToday
-                                ? 'border border-blue-600 text-blue-700 font-semibold'
+                                ? 'border border-brand-300 text-brand-800 font-semibold'
                                 : 'text-slate-700 hover:bg-slate-100'
                             }`}
                           >
@@ -1128,14 +1128,14 @@ export function ReleaseCalendarView({
                           setCursor({ year: m.year, month: m.month, day: 1 });
                           setMode('month');
                         }}
-                        className="font-display text-xs font-bold text-slate-900 hover:text-blue-600 transition-colors"
+                        className="font-display text-xs font-bold text-slate-900 hover:text-brand-600 transition-colors"
                       >
                         {m.label}
                       </button>
                       {(monthReleases.length > 0 || monthDeps.length > 0) && (
                         <span className="text-[11px] font-mono tabular-nums text-slate-500 truncate">
                           {monthReleases.length > 0 && (
-                            <span className="text-blue-700 font-medium">
+                            <span className="text-brand-700 font-medium">
                               {monthReleases.length} rel
                             </span>
                           )}
@@ -1204,13 +1204,13 @@ export function ReleaseCalendarView({
                               !cell.inCurrentMonth
                                 ? 'text-slate-200 cursor-default'
                                 : isSelectedDay
-                                ? 'bg-blue-600 text-white font-semibold'
+                                ? 'bg-brand-600 text-white font-semibold'
                                 : hasRelease
                                 ? 'bg-slate-900 text-white font-semibold hover:bg-slate-800'
                                 : hasDeps
                                 ? dependencyDayTileClass(dayDeps)
                                 : isToday
-                                ? 'border border-blue-600 text-blue-700 font-semibold'
+                                ? 'border border-brand-300 text-brand-800 font-semibold'
                                 : 'text-slate-700 hover:bg-slate-100'
                             }`}
                           >
@@ -1231,7 +1231,7 @@ export function ReleaseCalendarView({
                               onClick={() => setSelectedReleaseId(rel.id)}
                               className={`w-full text-left px-2 py-1 rounded text-[11px] flex items-center justify-between gap-2 transition-colors ${
                                 selectedReleaseId === rel.id
-                                  ? 'bg-blue-50 text-blue-900 font-medium'
+                                  ? 'bg-brand-50 text-brand-800 font-medium'
                                   : 'hover:bg-slate-50 text-slate-700'
                               }`}
                             >
@@ -1337,7 +1337,7 @@ export function ReleaseCalendarView({
                           setCursor({ year: parsed.year, month: parsed.month, day: parsed.day });
                         }
                       }}
-                      className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                      className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
                     />
                   </div>
                   <div>
@@ -1351,7 +1351,7 @@ export function ReleaseCalendarView({
                           status: e.target.value as ReleaseStatus,
                         })
                       }
-                      className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                      className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
                     >
                       {(Object.keys(RELEASE_STATUS_META) as ReleaseStatus[]).map((k) => (
                         <option key={k} value={k}>
@@ -1372,7 +1372,7 @@ export function ReleaseCalendarView({
                   </div>
                   <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-blue-600 transition-all duration-200"
+                      className="h-full bg-brand-600 transition-all duration-200"
                       style={{ width: `${selectedStats.pct}%` }}
                     />
                   </div>
@@ -1399,7 +1399,7 @@ export function ReleaseCalendarView({
                   <button
                     type="button"
                     onClick={() => onJumpToRelease(selectedRelease.id)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700 whitespace-nowrap"
                   >
                     Open in Backlog
                     <ArrowRight className="w-3 h-3" />
@@ -1459,7 +1459,7 @@ export function ReleaseCalendarView({
                     <button
                       type="button"
                       onClick={() => onOpenReleaseDependencies(selectedRelease.id)}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700 whitespace-nowrap"
                     >
                       Manage
                       <ArrowRight className="w-3 h-3" />
@@ -1512,7 +1512,7 @@ export function ReleaseCalendarView({
               <button
                 type="button"
                 onClick={() => onCreateReleaseOnDate(todayIso)}
-                className="mt-4 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
+                className="mt-4 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
               >
                 Schedule First Release
               </button>
@@ -1535,7 +1535,7 @@ export function ReleaseCalendarView({
                         type="button"
                         onClick={() => focusRelease(rel)}
                         className={`w-full py-2.5 px-2 -mx-2 rounded-lg text-left transition-colors flex items-center justify-between gap-2 ${
-                          active ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                          active ? 'bg-brand-50/70' : 'hover:bg-slate-50'
                         }`}
                       >
                         <div className="min-w-0">

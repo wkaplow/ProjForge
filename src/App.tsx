@@ -2,6 +2,7 @@ import { Menu, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Avatar } from './components/Avatar';
 import { BacklogView } from './components/BacklogView';
+import { TenicaLogo } from './components/BrandMark';
 import { CsvImportModal, CsvImportTarget } from './components/CsvImportModal';
 import { DashboardView } from './components/DashboardView';
 import { DependenciesView } from './components/DependenciesView';
@@ -232,7 +233,7 @@ export default function App() {
       {/* Main Content Shell */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Clean Contextual Top Bar */}
-        <header className="h-14 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="h-14 bg-white border-b border-slate-200 border-t-[3px] border-t-brand-600 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -242,6 +243,17 @@ export default function App() {
             >
               <Menu className="w-5 h-5" />
             </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveView('dashboard')}
+              className="lg:hidden inline-flex items-center shrink-0"
+              aria-label="TENICA Global Solutions — ProjForge"
+            >
+              <TenicaLogo className="h-6 w-auto" />
+            </button>
+
+            <span className="lg:hidden h-4 w-px bg-slate-200 shrink-0" aria-hidden="true" />
 
             {/* Breadcrumb Trail */}
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
@@ -288,7 +300,7 @@ export default function App() {
                     : null
                 )
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4" />
               New Story

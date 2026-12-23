@@ -195,7 +195,7 @@ export function generateProjectHtmlReport(
   };
 
   const titleText = escapeHtml(
-    `${project.name} (${project.key}) — Requirements & Release Report | ProjForge`
+    `${project.name} (${project.key}) — Requirements & Release Report | TENICA ProjForge`
   );
   const projectHeading = escapeHtml(project.name);
   const projectKey = escapeHtml(project.key);
@@ -229,8 +229,8 @@ export function generateProjectHtmlReport(
       --ink: #0f172a;
       --ink-secondary: #475569;
       --ink-muted: #64748b;
-      --accent: #2563eb;
-      --accent-soft: #eff6ff;
+      --accent: #8b2635;
+      --accent-soft: #fdf2f4;
       --green: #15803d;
       --green-bar: #16a34a;
       --amber: #b45309;
@@ -265,6 +265,7 @@ export function generateProjectHtmlReport(
 
     .topbar {
       background: var(--surface);
+      border-top: 3px solid var(--accent);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
@@ -283,14 +284,30 @@ export function generateProjectHtmlReport(
     }
 
     .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       font-family: var(--font-display);
       font-weight: 700;
-      font-size: 16px;
+      font-size: 15px;
       letter-spacing: -0.02em;
       white-space: nowrap;
     }
 
-    .brand-sep { color: #cbd5e1; margin: 0 8px; font-weight: 400; }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #0a0a0a;
+    }
+
+    .brand-org {
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      font-size: 13px;
+    }
+
+    .brand-sep { color: #cbd5e1; margin: 0 4px; font-weight: 400; }
     .brand-project { color: var(--ink-secondary); font-weight: 500; font-size: 14px; }
 
     .nav-tabs {
@@ -1056,7 +1073,18 @@ export function generateProjectHtmlReport(
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        ProjForge<span class="brand-sep">/</span><span class="brand-project">${projectKey} — ${projectHeading}</span>
+        <span class="brand-mark">
+          <svg width="24" height="21" viewBox="0 0 64 56" aria-hidden="true">
+            <polygon points="2,2 62,2 50,14 14,14" fill="#0a0a0a" />
+            <polygon points="14,20 26,20 26,40 4,54" fill="#8b2635" />
+            <polygon points="38,20 50,20 60,54 38,40" fill="#8b2635" />
+          </svg>
+          <span class="brand-org">TENICA</span>
+        </span>
+        <span class="brand-sep">|</span>
+        <span>ProjForge</span>
+        <span class="brand-sep">/</span>
+        <span class="brand-project">${projectKey} — ${projectHeading}</span>
       </div>
       <nav class="nav-tabs" aria-label="Report views">
         <button type="button" class="nav-tab active" data-tab="requirements">Requirements</button>
@@ -1374,7 +1402,7 @@ export function generateProjectHtmlReport(
 
         const cards = [
           { label: 'Stories Completed', num: doneStories, den: stories.length, right: storyPct + '%', pct: storyPct, color: '#16a34a' },
-          { label: 'Story Points Delivered', num: donePoints, den: totalPoints, right: ptsPct + '%', pct: ptsPct, color: '#2563eb' },
+          { label: 'Story Points Delivered', num: donePoints, den: totalPoints, right: ptsPct + '%', pct: ptsPct, color: '#8b2635' },
           {
             label: 'Tasks & Subtasks',
             num: doneTasks,
@@ -1886,7 +1914,7 @@ export function generateProjectHtmlReport(
           } else {
             const out = el('div', { style: 'padding:0 12px;line-height:30px;font-size:11.5px;color:#64748b;display:flex;align-items:center;gap:10px;' });
             out.appendChild(document.createTextNode('Outside current window (' + rel.targetDate + ')'));
-            const jumpBtn = el('button', { type: 'button', class: 'cal-jump-btn', style: 'color:#2563eb;font-family:inherit;' }, 'Jump to target');
+            const jumpBtn = el('button', { type: 'button', class: 'cal-jump-btn', style: 'color:#8b2635;font-family:inherit;' }, 'Jump to target');
             jumpBtn.addEventListener('click', () => {
               const p = parseIsoParts(rel.targetDate);
               if (p) {
@@ -2133,7 +2161,7 @@ export function generateProjectHtmlReport(
               renderCalendar();
             });
             head.appendChild(tBtn);
-            const expBtn = el('button', { type: 'button', class: 'cal-jump-btn', style: 'color:#2563eb;font-family:inherit;' }, 'Expand');
+            const expBtn = el('button', { type: 'button', class: 'cal-jump-btn', style: 'color:#8b2635;font-family:inherit;' }, 'Expand');
             expBtn.addEventListener('click', () => {
               state.calYear = m.year;
               state.calMonth = m.month;
@@ -2245,7 +2273,7 @@ export function generateProjectHtmlReport(
               const countParts = [];
               if (mRels.length > 0) countParts.push(mRels.length + ' rel');
               if (mDeps.length > 0) countParts.push(mDeps.length + (mDeps.length === 1 ? ' dep' : ' deps'));
-              head.appendChild(el('span', { class: 'mono', style: 'font-size:11px;color:#2563eb;' }, countParts.join(' · ')));
+              head.appendChild(el('span', { class: 'mono', style: 'font-size:11px;color:#8b2635;' }, countParts.join(' · ')));
             }
             cellWrap.appendChild(head);
 

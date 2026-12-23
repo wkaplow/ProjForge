@@ -159,7 +159,7 @@ export function CreateStoryModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Role-based invoice approval thresholds"
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
             />
           </div>
 
@@ -253,7 +253,7 @@ export function CreateStoryModal({
                     setCustomDomain('');
                   }
                 }}
-                className="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-brand-600"
               >
                 {existingDomains.map((d) => (
                   <option key={d.name} value={d.name}>
@@ -288,7 +288,7 @@ export function CreateStoryModal({
                     value={customDomain}
                     onChange={(e) => setCustomDomain(e.target.value)}
                     placeholder="e.g., Tax & Billing, Identity, Fulfillment"
-                    className="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
                   />
                   {existingDomains.length > 0 && (
                     <button
@@ -348,7 +348,7 @@ export function CreateStoryModal({
               <button
                 type="button"
                 onClick={() => setCriteria((prev) => [...prev, ''])}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
+                className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700"
               >
                 <Plus className="w-3.5 h-3.5" /> Add row
               </button>
@@ -385,7 +385,7 @@ export function CreateStoryModal({
               <button
                 type="button"
                 onClick={() => setTasks((prev) => [...prev, ''])}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
+                className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700"
               >
                 <Plus className="w-3.5 h-3.5" /> Add row
               </button>
@@ -425,7 +425,7 @@ export function CreateStoryModal({
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
+              className="px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
             >
               Create Story
             </button>
@@ -529,7 +529,7 @@ export function ReleaseModal({
                 value={version}
                 onChange={(e) => setVersion(e.target.value)}
                 placeholder="v2.4"
-                className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               />
             </div>
             <div className="col-span-2">
@@ -540,7 +540,7 @@ export function ReleaseModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Enterprise Audit & SSO"
-                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               />
             </div>
           </div>
@@ -554,7 +554,7 @@ export function ReleaseModal({
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               />
             </div>
             <div>
@@ -564,7 +564,7 @@ export function ReleaseModal({
                 required
                 value={targetDate}
                 onChange={(e) => setTargetDate(e.target.value)}
-                className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               />
             </div>
             <div>
@@ -590,7 +590,7 @@ export function ReleaseModal({
               value={goal}
               onChange={(e) => setGoal(e.target.value)}
               placeholder="Summarize the key outcome this release delivers to customers..."
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
             />
           </div>
 
@@ -619,7 +619,7 @@ export function ReleaseModal({
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
+                className="px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
               >
                 {editingRelease ? 'Save Changes' : 'Create Release'}
               </button>
@@ -722,7 +722,7 @@ export function CreateProjectModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Customer Analytics"
-                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               />
             </div>
             <div>
@@ -733,7 +733,7 @@ export function CreateProjectModal({
                 value={key}
                 onChange={(e) => setKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
                 placeholder="ANL"
-                className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               />
             </div>
           </div>
@@ -752,7 +752,7 @@ export function CreateProjectModal({
                     setAlternateOwnerId('');
                   }
                 }}
-                className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               >
                 <option value="">Unassigned</option>
                 {members.map((m) => (
@@ -769,7 +769,7 @@ export function CreateProjectModal({
               <select
                 value={alternateOwnerId}
                 onChange={(e) => setAlternateOwnerId(e.target.value)}
-                className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
               >
                 <option value="">None</option>
                 {members
@@ -790,7 +790,7 @@ export function CreateProjectModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Brief overview of the project's scope and goals..."
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
             />
           </div>
 
@@ -804,7 +804,7 @@ export function CreateProjectModal({
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
+              className="px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
             >
               Create Project
             </button>
