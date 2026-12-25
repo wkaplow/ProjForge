@@ -566,6 +566,33 @@ export function generateProjectHtmlReport(
     .prio-medium { color: #1d4ed8; }
     .prio-low { color: #64748b; }
 
+    .domain-header {
+      width: 100%;
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      background: #f1f5f9;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: background 0.12s ease;
+    }
+
+    .domain-header:hover { background: #e2e8f0; }
+
+    .domain-header:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+
+    .domain-items.is-collapsed {
+      display: none;
+    }
+
     .story-item {
       border-bottom: 1px solid var(--border);
     }
@@ -1073,6 +1100,7 @@ export function generateProjectHtmlReport(
       .topbar, .toolbar, .no-print { display: none !important; }
       body { background: #ffffff; }
       .panel { break-inside: avoid; box-shadow: none; }
+      .domain-items.is-collapsed { display: block !important; }
       .story-detail { display: block !important; }
     }
   </style>
@@ -1127,10 +1155,11 @@ export function generateProjectHtmlReport(
       <div class="panel-header">
         <div>
           <h2 class="panel-title">User Stories &amp; Requirements</h2>
-          <p class="panel-subtitle">Click any requirement to inspect its user story narrative, acceptance criteria, tasks, and subtasks.</p>
+          <p class="panel-subtitle">Click any domain header to collapse or expand its list, or click any item to inspect its details, acceptance criteria, tasks, and subtasks.</p>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span class="mono" style="font-size:12px;color:#64748b;" id="story-count-label"></span>
+          <button type="button" class="btn no-print" id="toggle-domains-btn">Collapse Domains</button>
           <button type="button" class="btn no-print" id="toggle-all-btn">Expand All</button>
         </div>
       </div>
@@ -1343,6 +1372,7 @@ export function generateProjectHtmlReport(
         release: 'all',
         owner: 'all',
         expanded: new Set(),
+        collapsedDomains: new Set(),
         depSearch: '',
         depStatus: 'all',
         depRelease: 'all',
@@ -1475,42 +1505,77 @@ export function generateProjectHtmlReport(
         visible.forEach(s => {
           const dKey = String(s.domainSeq || 1) + '::' + (s.domain || 'Core');
           if (!domainMap.has(dKey)) {
-            domainMap.set(dKey, { domainSeq: s.domainSeq || 1, domain: s.domain || 'Core', stories: [] });
+            domainMap.set(dKey, { key: dKey, domainSeq: s.domainSeq || 1, domain: s.domain || 'Core', stories: [] });
           }
           domainMap.get(dKey).stories.push(s);
         });
         const domainGroups = Array.from(domainMap.values()).sort((a, b) => a.domainSeq - b.domainSeq);
-        document.getElementById('story-count-label').textContent = domainGroups.length + ' domains · ' + visible.length + ' reqs · ' + pts + ' pts';
+        document.getElementById('story-count-label').textContent = domainGroups.length + ' domains · ' + visible.length + ' items · ' + pts + ' pts';
+
+        const toggleDomainsBtn = document.getElementById('toggle-domains-btn');
+        const allDomainsCollapsed = domainGroups.length > 0 && domainGroups.every(g => state.collapsedDomains.has(g.key));
+        toggleDomainsBtn.textContent = allDomainsCollapsed ? 'Expand Domains' : 'Collapse Domains';
+        toggleDomainsBtn.disabled = domainGroups.length === 0;
 
         const toggleAllBtn = document.getElementById('toggle-all-btn');
         const allOpen = visible.length > 0 && visible.every(s => state.expanded.has(s.id));
         toggleAllBtn.textContent = allOpen ? 'Collapse All' : 'Expand All';
 
         if (visible.length === 0) {
-          list.appendChild(el('div', { class: 'empty-state' }, 'No user stories match the active filters.'));
+          list.appendChild(el('div', { class: 'empty-state' }, 'No user stories or requirements match the active filters.'));
           return;
         }
 
         domainGroups.forEach(group => {
+          const isCollapsed = state.collapsedDomains.has(group.key);
           const groupPts = group.stories.reduce((sum, s) => sum + s.points, 0);
-          const groupHeader = el('div', {
-            style: 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:#f1f5f9;border-bottom:1px solid #e2e8f0;'
+          const groupDone = group.stories.filter(s => s.status === 'done').length;
+          const groupStoryCount = group.stories.filter(s => s.itemType !== 'requirement').length;
+          const groupReqCount = group.stories.filter(s => s.itemType === 'requirement').length;
+          const typeSummary = [
+            groupStoryCount > 0 ? groupStoryCount + (groupStoryCount === 1 ? ' story' : ' stories') : null,
+            groupReqCount > 0 ? groupReqCount + (groupReqCount === 1 ? ' req' : ' reqs') : null,
+          ].filter(Boolean).join(', ');
+
+          const groupSection = el('div', { class: 'domain-group' });
+          const groupHeader = el('button', {
+            type: 'button',
+            class: 'domain-header',
+            'aria-expanded': String(!isCollapsed),
+            'aria-label': (isCollapsed ? 'Expand ' : 'Collapse ') + 'domain ' + group.domainSeq + ' ' + group.domain,
           });
+          groupHeader.addEventListener('click', () => {
+            if (state.collapsedDomains.has(group.key)) state.collapsedDomains.delete(group.key);
+            else state.collapsedDomains.add(group.key);
+            renderStories();
+          });
+
           const headerLeft = el('div', { style: 'display:flex;align-items:center;gap:10px;min-width:0;' });
           headerLeft.appendChild(el('span', {
+            class: 'mono',
+            style: 'color:#475569;font-size:12px;width:12px;text-align:center;flex-shrink:0;'
+          }, isCollapsed ? '▸' : '▾'));
+          headerLeft.appendChild(el('span', {
             class: 'mono tabular',
-            style: 'display:inline-flex;align-items:center;justify-content:center;min-width:24px;padding:2px 6px;border-radius:4px;background:#0f172a;color:#ffffff;font-size:12px;font-weight:700;'
+            style: 'display:inline-flex;align-items:center;justify-content:center;min-width:24px;padding:2px 6px;border-radius:4px;background:#0f172a;color:#ffffff;font-size:12px;font-weight:700;flex-shrink:0;'
           }, String(group.domainSeq)));
           headerLeft.appendChild(el('span', {
-            style: 'font-size:13.5px;font-weight:700;color:#0f172a;'
+            style: 'font-size:13.5px;font-weight:700;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'
           }, group.domain));
           headerLeft.appendChild(el('span', {
             class: 'mono tabular',
-            style: 'font-size:12px;color:#64748b;'
-          }, '· ' + group.stories.length + ' reqs · ' + groupPts + ' pts'));
+            style: 'font-size:12px;color:#64748b;white-space:nowrap;'
+          }, '· ' + typeSummary + ' · ' + groupPts + ' pts · ' + groupDone + ' done'));
           groupHeader.appendChild(headerLeft);
-          list.appendChild(groupHeader);
 
+          groupHeader.appendChild(el('span', {
+            class: 'no-print',
+            style: 'font-size:11px;font-weight:500;color:#64748b;white-space:nowrap;flex-shrink:0;'
+          }, isCollapsed ? 'Show list' : 'Hide list'));
+
+          groupSection.appendChild(groupHeader);
+
+          const itemsWrap = el('div', { class: 'domain-items' + (isCollapsed ? ' is-collapsed' : '') });
           group.stories.forEach(story => {
           const isOpen = state.expanded.has(story.id);
           const item = el('div', { class: 'story-item' });
@@ -1634,8 +1699,11 @@ export function generateProjectHtmlReport(
             item.appendChild(detail);
           }
 
-          list.appendChild(item);
+          itemsWrap.appendChild(item);
           });
+
+          groupSection.appendChild(itemsWrap);
+          list.appendChild(groupSection);
         });
       }
 
@@ -2501,11 +2569,30 @@ export function generateProjectHtmlReport(
         ownerSelect.value = 'all';
         renderStories();
       });
+      document.getElementById('toggle-domains-btn').addEventListener('click', () => {
+        const visible = getFilteredStories();
+        const domainKeys = Array.from(
+          new Set(visible.map(s => String(s.domainSeq || 1) + '::' + (s.domain || 'Core')))
+        );
+        const allCollapsed = domainKeys.length > 0 && domainKeys.every(k => state.collapsedDomains.has(k));
+        if (allCollapsed) {
+          domainKeys.forEach(k => state.collapsedDomains.delete(k));
+        } else {
+          domainKeys.forEach(k => state.collapsedDomains.add(k));
+        }
+        renderStories();
+      });
       document.getElementById('toggle-all-btn').addEventListener('click', () => {
         const visible = getFilteredStories();
         const allOpen = visible.length > 0 && visible.every(s => state.expanded.has(s.id));
-        if (allOpen) visible.forEach(s => state.expanded.delete(s.id));
-        else visible.forEach(s => state.expanded.add(s.id));
+        if (allOpen) {
+          visible.forEach(s => state.expanded.delete(s.id));
+        } else {
+          visible.forEach(s => {
+            state.expanded.add(s.id);
+            state.collapsedDomains.delete(String(s.domainSeq || 1) + '::' + (s.domain || 'Core'));
+          });
+        }
         renderStories();
       });
 

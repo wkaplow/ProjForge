@@ -23,7 +23,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Calendar, GripVertical, Link2, Pencil, Plus } from 'lucide-react';
+import { Calendar, GripVertical, Link2, Pencil, Plus, Search } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { WorkspaceStore } from '../store/useWorkspaceStore';
 import {
@@ -33,6 +33,7 @@ import {
   RELEASE_STATUS_META,
   REQUIREMENT_ITEM_TYPE_META,
   Release,
+  RequirementItemType,
   STORY_STATUS_META,
   TeamMember,
   UserStory,
@@ -190,6 +191,8 @@ function ReleaseColumn({
   id,
   release,
   stories,
+  totalInColumnCount,
+  isFiltered,
   dependencies,
   members,
   isTargetColumn,
@@ -202,6 +205,8 @@ function ReleaseColumn({
   id: string;
   release: Release | null;
   stories: UserStory[];
+  totalInColumnCount: number;
+  isFiltered: boolean;
   dependencies: DependencyItem[];
   members: TeamMember[];
   isTargetColumn: boolean;
@@ -292,9 +297,11 @@ function ReleaseColumn({
               onClick={onAddStory}
               className="p-1.5 text-slate-400 hover:text-brand-600 rounded-md"
               aria-label={
-                release ? `Add story to ${release.version}` : 'Add unassigned story'
+                release
+                  ? `Add story or requirement to ${release.version}`
+                  : 'Add unassigned story or requirement'
               }
-              title="Add user story here"
+              title="Add story or requirement here"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -328,8 +335,10 @@ function ReleaseColumn({
 
         <div className="mt-2.5 flex items-center justify-between text-[11px] font-mono tabular-nums text-slate-500">
           <span>
-            {stories.length} {stories.length === 1 ? 'story' : 'stories'} · {donePoints}/
-            {totalPoints} pts
+            {isFiltered && totalInColumnCount !== stories.length
+              ? `${stories.length}/${totalInColumnCount}`
+              : stories.length}{' '}
+            {stories.length === 1 ? 'item' : 'items'} · {donePoints}/{totalPoints} pts
             {dependencies.length > 0 && (
               <>
                 {' '}
@@ -348,7 +357,7 @@ function ReleaseColumn({
         </div>
       </div>
 
-      {/* Stories List */}
+      {/* Stories & Requirements List */}
       <div className="p-3 space-y-2.5 overflow-y-auto flex-1 min-h-[180px]">
         <SortableContext
           items={stories.map((s) => s.id)}
@@ -363,14 +372,18 @@ function ReleaseColumn({
               }`}
             >
               <p className="text-xs">
-                {highlighted ? 'Release here to assign story' : 'Drop user stories here to assign'}
+                {highlighted
+                  ? 'Release here to assign item'
+                  : isFiltered && totalInColumnCount > 0
+                  ? 'No matching items in this column'
+                  : 'Drop stories or requirements here to assign'}
               </p>
               <button
                 type="button"
                 onClick={onAddStory}
                 className="mt-1.5 text-xs font-medium text-brand-600 hover:text-brand-700"
               >
-                + Add story
+                + Add item
               </button>
             </div>
           ) : (
@@ -450,6 +463,9 @@ export function ReleasePlannerView({
 }: ReleasePlannerViewProps) {
   const [activeStoryId, setActiveStoryId] = useState<string | null>(null);
   const [overContainerId, setOverContainerId] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [domainFilter, setDomainFilter] = useState<string>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | RequirementItemType>('all');
   const wasDraggingRef = useRef(false);
   const lastMovedContainerRef = useRef<string | null>(null);
 
@@ -458,6 +474,62 @@ export function ReleasePlannerView({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
+  const hierarchy = store.projectDomainHierarchy;
+  const hasActiveFilters =
+    search.trim() !== '' || domainFilter !== 'all' || typeFilter !== 'all';
+
+  const totalCountByContainer = useMemo(() => {
+    const counts = new Map<string, number>();
+    counts.set(UNASSIGNED_CONTAINER, 0);
+    store.projectReleases.forEach((rel) => {
+      counts.set(containerIdFor(rel.id), 0);
+    });
+    store.projectStories.forEach((story) => {
+      const key = containerIdFor(story.releaseId);
+      const targetKey = counts.has(key) ? key : UNASSIGNED_CONTAINER;
+      counts.set(targetKey, (counts.get(targetKey) ?? 0) + 1);
+    });
+    return counts;
+  }, [store.projectReleases, store.projectStories]);
+
+  const filteredStories = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return store.projectStories.filter((story) => {
+      const itemType = getRequirementItemType(story);
+      const hier = hierarchy.byStoryId.get(story.id);
+      const storyDomain = hier?.domain ?? (story.domain.trim() || 'Core');
+
+      if (typeFilter !== 'all' && itemType !== typeFilter) return false;
+      if (domainFilter !== 'all' && storyDomain.toLowerCase() !== domainFilter.toLowerCase()) {
+        return false;
+      }
+      if (q) {
+        const typeMeta = REQUIREMENT_ITEM_TYPE_META[itemType];
+        const haystack = [
+          hier?.hierarchicalNumber ?? '',
+          story.code,
+          storyDomain,
+          typeMeta.label,
+          typeMeta.fullLabel,
+          story.title,
+          story.asA,
+          story.iWant,
+          story.soThat,
+          story.givenPreconditions ?? '',
+          story.whenTrigger ?? '',
+          story.thenOutcome ?? '',
+          story.description,
+          ...story.tasks.map((t) => t.title),
+          ...story.acceptanceCriteria.map((c) => c.text),
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [store.projectStories, hierarchy.byStoryId, domainFilter, typeFilter, search]);
+
   const storiesByContainer = useMemo(() => {
     const map = new Map<string, UserStory[]>();
     map.set(UNASSIGNED_CONTAINER, []);
@@ -465,7 +537,7 @@ export function ReleasePlannerView({
       map.set(containerIdFor(rel.id), []);
     });
 
-    store.projectStories.forEach((story) => {
+    filteredStories.forEach((story) => {
       const key = containerIdFor(story.releaseId);
       if (map.has(key)) {
         map.get(key)!.push(story);
@@ -474,7 +546,7 @@ export function ReleasePlannerView({
       }
     });
     return map;
-  }, [store.projectReleases, store.projectStories]);
+  }, [store.projectReleases, filteredStories]);
 
   const findContainerForId = useCallback(
     (id: string): string | null => {
@@ -614,7 +686,7 @@ export function ReleasePlannerView({
             Release Planner
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Drag any user story card between the unassigned backlog and release milestones, or drag vertically to prioritize within a release.
+            Drag any user story or requirement card between the unassigned backlog and release milestones, or drag vertically to prioritize within a release.
           </p>
         </div>
 
@@ -638,6 +710,68 @@ export function ReleasePlannerView({
         </div>
       </div>
 
+      {/* Filter Toolbar for Unassigned Pool & Releases */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+          <div className="relative flex-1 sm:flex-none sm:w-64 min-w-[200px]">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search pool & releases..."
+              aria-label="Search stories and requirements in pool and releases"
+              className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600"
+            />
+          </div>
+
+          <select
+            aria-label="Filter pool and releases by domain"
+            value={domainFilter}
+            onChange={(e) => setDomainFilter(e.target.value)}
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600"
+          >
+            <option value="all">All Domains</option>
+            {hierarchy.groups.map((g) => (
+              <option key={g.domain} value={g.domain}>
+                {g.domainSeq}. {g.domain}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter pool and releases by type"
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as 'all' | RequirementItemType)}
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600"
+          >
+            <option value="all">All Types</option>
+            <option value="story">Stories</option>
+            <option value="requirement">Requirements</option>
+          </select>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setDomainFilter('all');
+                setTypeFilter('all');
+              }}
+              className="px-2.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+
+        <div className="text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
+          {hasActiveFilters
+            ? `Showing ${filteredStories.length} of ${store.projectStories.length} items`
+            : `${store.projectStories.length} ${store.projectStories.length === 1 ? 'item' : 'items'}`}
+        </div>
+      </div>
+
       <DndContext
         sensors={sensors}
         collisionDetection={collisionDetectionStrategy}
@@ -651,6 +785,8 @@ export function ReleasePlannerView({
             id={UNASSIGNED_CONTAINER}
             release={null}
             stories={storiesByContainer.get(UNASSIGNED_CONTAINER) ?? []}
+            totalInColumnCount={totalCountByContainer.get(UNASSIGNED_CONTAINER) ?? 0}
+            isFiltered={hasActiveFilters}
             dependencies={store.projectDependencies.filter((d) => d.releaseId === null)}
             members={store.db.teamMembers}
             isTargetColumn={
@@ -674,6 +810,8 @@ export function ReleasePlannerView({
                 id={colId}
                 release={rel}
                 stories={storiesByContainer.get(colId) ?? []}
+                totalInColumnCount={totalCountByContainer.get(colId) ?? 0}
+                isFiltered={hasActiveFilters}
                 dependencies={store.projectDependencies.filter((d) => d.releaseId === rel.id)}
                 members={store.db.teamMembers}
                 isTargetColumn={Boolean(activeStoryId) && overContainerId === colId}
