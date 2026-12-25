@@ -1033,7 +1033,7 @@ export function DependenciesView({
 
   const handleQuickAdd = (e: FormEvent) => {
     e.preventDefault();
-    if (!quickTitle.trim()) return;
+    if (!store.activeProject || !quickTitle.trim()) return;
     const targetRelease =
       quickReleaseId ||
       (releaseFilter !== 'all' && releaseFilter !== 'unassigned' ? releaseFilter : null);
@@ -1102,15 +1102,16 @@ export function DependenciesView({
           )}
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              if (!store.activeProject) return;
               downloadDependenciesCsv(
                 store.activeProject,
                 filteredDeps,
                 store.projectReleases,
                 store.db.teamMembers,
                 store.projectStories
-              )
-            }
+              );
+            }}
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
             title="Export currently filtered dependencies to CSV"
           >
@@ -1353,6 +1354,7 @@ export function DependenciesView({
         defaultAssigneeId={store.activeMember.id}
         onClose={() => setCreateOpen(false)}
         onSubmit={(input) => {
+          if (!store.activeProject) return;
           const created = store.createDependency(store.activeProject.id, input);
           setSelectedDepId(created.id);
         }}

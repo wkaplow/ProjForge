@@ -27,7 +27,7 @@ import { TenicaLogo } from './BrandMark';
 
 interface SidebarProps {
   projects: Project[];
-  activeProject: Project;
+  activeProject: Project | null;
   teamMembers: TeamMember[];
   canDeleteActiveProject: boolean;
   releases: Release[];
@@ -46,6 +46,7 @@ interface SidebarProps {
     alternateOwnerId: string | null;
   }) => void;
   onDeleteProject: (projectId: string) => void;
+  onDeleteAllProjects: () => void;
   onOpenNewProject: () => void;
   onSelectView: (view: WorkspaceView) => void;
   onJumpToRelease: (releaseId: string) => void;
@@ -67,6 +68,7 @@ export function Sidebar({
   onSelectProject,
   onUpdateProject,
   onDeleteProject,
+  onDeleteAllProjects,
   onOpenNewProject,
   onSelectView,
   onJumpToRelease,
@@ -74,46 +76,54 @@ export function Sidebar({
 }: SidebarProps) {
   const [editingProject, setEditingProject] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [draftName, setDraftName] = useState(activeProject.name);
-  const [draftKey, setDraftKey] = useState(activeProject.key);
-  const [draftDescription, setDraftDescription] = useState(activeProject.description);
-  const [draftOwnerId, setDraftOwnerId] = useState<string>(activeProject.ownerId ?? '');
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
+  const [draftName, setDraftName] = useState(activeProject?.name ?? '');
+  const [draftKey, setDraftKey] = useState(activeProject?.key ?? '');
+  const [draftDescription, setDraftDescription] = useState(activeProject?.description ?? '');
+  const [draftOwnerId, setDraftOwnerId] = useState<string>(activeProject?.ownerId ?? '');
   const [draftAltOwnerId, setDraftAltOwnerId] = useState<string>(
-    activeProject.alternateOwnerId ?? ''
+    activeProject?.alternateOwnerId ?? ''
   );
 
   useEffect(() => {
     setEditingProject(false);
     setConfirmDelete(false);
-    setDraftName(activeProject.name);
-    setDraftKey(activeProject.key);
-    setDraftDescription(activeProject.description);
-    setDraftOwnerId(activeProject.ownerId ?? '');
-    setDraftAltOwnerId(activeProject.alternateOwnerId ?? '');
+    setConfirmDeleteAll(false);
+    setDraftName(activeProject?.name ?? '');
+    setDraftKey(activeProject?.key ?? '');
+    setDraftDescription(activeProject?.description ?? '');
+    setDraftOwnerId(activeProject?.ownerId ?? '');
+    setDraftAltOwnerId(activeProject?.alternateOwnerId ?? '');
   }, [
-    activeProject.id,
-    activeProject.name,
-    activeProject.key,
-    activeProject.description,
-    activeProject.ownerId,
-    activeProject.alternateOwnerId,
+    activeProject?.id,
+    activeProject?.name,
+    activeProject?.key,
+    activeProject?.description,
+    activeProject?.ownerId,
+    activeProject?.alternateOwnerId,
   ]);
 
-  const ownerMember = teamMembers.find((m) => m.id === activeProject.ownerId) ?? null;
-  const altOwnerMember = teamMembers.find((m) => m.id === activeProject.alternateOwnerId) ?? null;
+  const ownerMember = activeProject
+    ? teamMembers.find((m) => m.id === activeProject.ownerId) ?? null
+    : null;
+  const altOwnerMember = activeProject
+    ? teamMembers.find((m) => m.id === activeProject.alternateOwnerId) ?? null
+    : null;
 
   const startEditingProject = () => {
+    if (!activeProject) return;
     setDraftName(activeProject.name);
     setDraftKey(activeProject.key);
     setDraftDescription(activeProject.description);
     setDraftOwnerId(activeProject.ownerId ?? '');
     setDraftAltOwnerId(activeProject.alternateOwnerId ?? '');
     setConfirmDelete(false);
+    setConfirmDeleteAll(false);
     setEditingProject(true);
   };
 
   const handleSaveProject = () => {
-    if (!draftName.trim() || !draftKey.trim()) return;
+    if (!activeProject || !draftName.trim() || !draftKey.trim()) return;
     const resolvedOwner = draftOwnerId || null;
     const resolvedAlt =
       draftAltOwnerId && draftAltOwnerId !== resolvedOwner ? draftAltOwnerId : null;
@@ -126,15 +136,17 @@ export function Sidebar({
     });
     setEditingProject(false);
     setConfirmDelete(false);
+    setConfirmDeleteAll(false);
   };
 
   const handleCancelProject = () => {
-    setDraftName(activeProject.name);
-    setDraftKey(activeProject.key);
-    setDraftDescription(activeProject.description);
-    setDraftOwnerId(activeProject.ownerId ?? '');
-    setDraftAltOwnerId(activeProject.alternateOwnerId ?? '');
+    setDraftName(activeProject?.name ?? '');
+    setDraftKey(activeProject?.key ?? '');
+    setDraftDescription(activeProject?.description ?? '');
+    setDraftOwnerId(activeProject?.ownerId ?? '');
+    setDraftAltOwnerId(activeProject?.alternateOwnerId ?? '');
     setConfirmDelete(false);
+    setConfirmDeleteAll(false);
     setEditingProject(false);
   };
   const navItems: Array<{
@@ -193,15 +205,17 @@ export function Sidebar({
             Active Project
           </label>
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={startEditingProject}
-              className="inline-flex items-center gap-1 text-xs font-medium text-neutral-300 hover:text-white whitespace-nowrap shrink-0 transition-colors"
-              title="Edit active project details"
-            >
-              <Pencil className="w-3 h-3" />
-              Edit
-            </button>
+            {activeProject && (
+              <button
+                type="button"
+                onClick={startEditingProject}
+                className="inline-flex items-center gap-1 text-xs font-medium text-neutral-300 hover:text-white whitespace-nowrap shrink-0 transition-colors"
+                title="Edit active project details"
+              >
+                <Pencil className="w-3 h-3" />
+                Edit
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -215,220 +229,291 @@ export function Sidebar({
             </button>
           </div>
         </div>
-        <select
-          id="project-switcher"
-          value={activeProject.id}
-          onChange={(e) => onSelectProject(e.target.value)}
-          className="w-full px-2.5 py-2 text-sm font-medium text-white bg-neutral-900 border border-neutral-800 hover:border-neutral-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 [color-scheme:dark]"
-        >
-          {projects.map((proj) => (
-            <option key={proj.id} value={proj.id} className="bg-neutral-900 text-white">
-              {proj.key} — {proj.name}
-            </option>
-          ))}
-        </select>
 
-        {editingProject ? (
-          <div className="mt-2.5 space-y-2">
-            <div className="grid grid-cols-[minmax(0,1fr)_68px] gap-1.5">
-              <input
-                type="text"
-                value={draftName}
-                onChange={(e) => setDraftName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') {
-                    e.preventDefault();
-                    handleCancelProject();
-                  } else if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleSaveProject();
-                  }
-                }}
-                placeholder="Project name"
-                aria-label="Active project name"
-                className="w-full px-2 py-1.5 text-xs font-medium text-white placeholder:text-neutral-500 bg-neutral-900 border border-neutral-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
-              />
-              <input
-                type="text"
-                maxLength={5}
-                value={draftKey}
-                onChange={(e) =>
-                  setDraftKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
-                }
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') {
-                    e.preventDefault();
-                    handleCancelProject();
-                  } else if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleSaveProject();
-                  }
-                }}
-                placeholder="KEY"
-                aria-label="Active project key prefix"
-                title="Key prefix (up to 5 letters/numbers)"
-                className="w-full px-2 py-1.5 text-xs font-mono uppercase text-white placeholder:text-neutral-500 bg-neutral-900 border border-neutral-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
-              />
-            </div>
+        {activeProject ? (
+          <>
+            <select
+              id="project-switcher"
+              value={activeProject.id}
+              onChange={(e) => onSelectProject(e.target.value)}
+              className="w-full px-2.5 py-2 text-sm font-medium text-white bg-neutral-900 border border-neutral-800 hover:border-neutral-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 [color-scheme:dark]"
+            >
+              {projects.map((proj) => (
+                <option key={proj.id} value={proj.id} className="bg-neutral-900 text-white">
+                  {proj.key} — {proj.name}
+                </option>
+              ))}
+            </select>
 
-            <div className="space-y-1.5">
-              <div>
-                <label className="block text-[10px] font-medium text-neutral-400 mb-0.5">
-                  Owner
-                </label>
-                <select
-                  value={draftOwnerId}
-                  onChange={(e) => {
-                    const nextOwner = e.target.value;
-                    setDraftOwnerId(nextOwner);
-                    if (draftAltOwnerId === nextOwner) setDraftAltOwnerId('');
-                  }}
-                  aria-label="Project owner"
-                  className="w-full px-2 py-1 text-xs text-white bg-neutral-900 border border-neutral-700 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-500 [color-scheme:dark]"
-                >
-                  <option value="" className="bg-neutral-900 text-white">
-                    Unassigned
-                  </option>
-                  {teamMembers.map((m) => (
-                    <option key={m.id} value={m.id} className="bg-neutral-900 text-white">
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-[10px] font-medium text-neutral-400 mb-0.5">
-                  Alternative Owner
-                </label>
-                <select
-                  value={draftAltOwnerId}
-                  onChange={(e) => setDraftAltOwnerId(e.target.value)}
-                  aria-label="Alternative project owner"
-                  className="w-full px-2 py-1 text-xs text-white bg-neutral-900 border border-neutral-700 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-500 [color-scheme:dark]"
-                >
-                  <option value="" className="bg-neutral-900 text-white">
-                    None
-                  </option>
-                  {teamMembers
-                    .filter((m) => m.id !== draftOwnerId)
-                    .map((m) => (
-                      <option key={m.id} value={m.id} className="bg-neutral-900 text-white">
-                        {m.name}
+            {editingProject ? (
+              <div className="mt-2.5 space-y-2">
+                <div className="grid grid-cols-[minmax(0,1fr)_68px] gap-1.5">
+                  <input
+                    type="text"
+                    value={draftName}
+                    onChange={(e) => setDraftName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        e.preventDefault();
+                        handleCancelProject();
+                      } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleSaveProject();
+                      }
+                    }}
+                    placeholder="Project name"
+                    aria-label="Active project name"
+                    className="w-full px-2 py-1.5 text-xs font-medium text-white placeholder:text-neutral-500 bg-neutral-900 border border-neutral-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  />
+                  <input
+                    type="text"
+                    maxLength={5}
+                    value={draftKey}
+                    onChange={(e) =>
+                      setDraftKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        e.preventDefault();
+                        handleCancelProject();
+                      } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleSaveProject();
+                      }
+                    }}
+                    placeholder="KEY"
+                    aria-label="Active project key prefix"
+                    title="Key prefix (up to 5 letters/numbers)"
+                    className="w-full px-2 py-1.5 text-xs font-mono uppercase text-white placeholder:text-neutral-500 bg-neutral-900 border border-neutral-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div>
+                    <label className="block text-[10px] font-medium text-neutral-400 mb-0.5">
+                      Owner
+                    </label>
+                    <select
+                      value={draftOwnerId}
+                      onChange={(e) => {
+                        const nextOwner = e.target.value;
+                        setDraftOwnerId(nextOwner);
+                        if (draftAltOwnerId === nextOwner) setDraftAltOwnerId('');
+                      }}
+                      aria-label="Project owner"
+                      className="w-full px-2 py-1 text-xs text-white bg-neutral-900 border border-neutral-700 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-500 [color-scheme:dark]"
+                    >
+                      <option value="" className="bg-neutral-900 text-white">
+                        Unassigned
                       </option>
-                    ))}
-                </select>
-              </div>
-            </div>
+                      {teamMembers.map((m) => (
+                        <option key={m.id} value={m.id} className="bg-neutral-900 text-white">
+                          {m.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-medium text-neutral-400 mb-0.5">
+                      Alternative Owner
+                    </label>
+                    <select
+                      value={draftAltOwnerId}
+                      onChange={(e) => setDraftAltOwnerId(e.target.value)}
+                      aria-label="Alternative project owner"
+                      className="w-full px-2 py-1 text-xs text-white bg-neutral-900 border border-neutral-700 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-500 [color-scheme:dark]"
+                    >
+                      <option value="" className="bg-neutral-900 text-white">
+                        None
+                      </option>
+                      {teamMembers
+                        .filter((m) => m.id !== draftOwnerId)
+                        .map((m) => (
+                          <option key={m.id} value={m.id} className="bg-neutral-900 text-white">
+                            {m.name}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                </div>
 
-            <textarea
-              rows={3}
-              autoFocus
-              value={draftDescription}
-              onChange={(e) => setDraftDescription(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  e.preventDefault();
-                  handleCancelProject();
-                } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                  e.preventDefault();
-                  handleSaveProject();
-                }
-              }}
-              placeholder="Describe the project's scope and goals..."
-              aria-label="Active project description"
-              className="w-full px-2.5 py-1.5 text-xs text-white placeholder:text-neutral-500 bg-neutral-900 border border-neutral-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
-            />
+                <textarea
+                  rows={3}
+                  autoFocus
+                  value={draftDescription}
+                  onChange={(e) => setDraftDescription(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      handleCancelProject();
+                    } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                      e.preventDefault();
+                      handleSaveProject();
+                    }
+                  }}
+                  placeholder="Describe the project's scope and goals..."
+                  aria-label="Active project description"
+                  className="w-full px-2.5 py-1.5 text-xs text-white placeholder:text-neutral-500 bg-neutral-900 border border-neutral-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+                />
 
-            <div className="flex items-center justify-between gap-1.5 pt-0.5">
-              {canDeleteActiveProject && projects.length > 1 ? (
-                confirmDelete ? (
-                  <div className="flex items-center gap-1">
+                <div className="flex items-center justify-between gap-1.5 pt-0.5">
+                  {canDeleteActiveProject ? (
+                    confirmDelete ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onDeleteProject(activeProject.id);
+                            setConfirmDelete(false);
+                            setConfirmDeleteAll(false);
+                            setEditingProject(false);
+                          }}
+                          className="px-2 py-1 text-[11px] font-medium text-white bg-red-600 hover:bg-red-700 rounded-md whitespace-nowrap"
+                        >
+                          Delete {activeProject.key}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(false)}
+                          className="px-1.5 py-1 text-[11px] text-neutral-400 hover:text-white"
+                        >
+                          No
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmDelete(true);
+                          setConfirmDeleteAll(false);
+                        }}
+                        className="inline-flex items-center gap-1 px-1.5 py-1 text-[11px] font-medium text-red-400 hover:text-red-300 hover:bg-red-950/60 rounded-md whitespace-nowrap"
+                        title="Delete active project"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Delete
+                      </button>
+                    )
+                  ) : (
+                    <span />
+                  )}
+
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => {
-                        onDeleteProject(activeProject.id);
-                        setConfirmDelete(false);
-                        setEditingProject(false);
-                      }}
-                      className="px-2 py-1 text-[11px] font-medium text-white bg-red-600 hover:bg-red-700 rounded-md whitespace-nowrap"
+                      onClick={handleCancelProject}
+                      className="px-2.5 py-1 text-[11px] font-medium text-neutral-400 hover:text-white rounded-md"
                     >
-                      Delete {activeProject.key}
+                      Cancel
                     </button>
                     <button
                       type="button"
-                      onClick={() => setConfirmDelete(false)}
-                      className="px-1.5 py-1 text-[11px] text-neutral-400 hover:text-white"
+                      disabled={!draftName.trim() || !draftKey.trim()}
+                      onClick={handleSaveProject}
+                      className="px-2.5 py-1 text-[11px] font-medium text-white bg-brand-600 hover:bg-brand-500 disabled:bg-neutral-800 disabled:text-neutral-500 disabled:cursor-not-allowed rounded-md"
                     >
-                      No
+                      Save
                     </button>
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(true)}
-                    className="inline-flex items-center gap-1 px-1.5 py-1 text-[11px] font-medium text-red-400 hover:text-red-300 hover:bg-red-950/60 rounded-md whitespace-nowrap"
-                    title="Delete active project"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    Delete
-                  </button>
-                )
-              ) : (
-                <span />
-              )}
+                </div>
 
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleCancelProject}
-                  className="px-2.5 py-1 text-[11px] font-medium text-neutral-400 hover:text-white rounded-md"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={!draftName.trim() || !draftKey.trim()}
-                  onClick={handleSaveProject}
-                  className="px-2.5 py-1 text-[11px] font-medium text-white bg-brand-600 hover:bg-brand-500 disabled:bg-neutral-800 disabled:text-neutral-500 disabled:cursor-not-allowed rounded-md"
-                >
-                  Save
-                </button>
+                {projects.length > 1 && (
+                  <div className="pt-2 border-t border-neutral-800 flex items-center justify-between gap-1.5">
+                    {confirmDeleteAll ? (
+                      <div className="flex items-center justify-between w-full gap-1.5">
+                        <span className="text-[11px] text-red-400">
+                          Delete all {projects.length}?
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onDeleteAllProjects();
+                              setConfirmDeleteAll(false);
+                              setConfirmDelete(false);
+                              setEditingProject(false);
+                            }}
+                            className="px-2 py-1 text-[11px] font-medium text-white bg-red-600 hover:bg-red-700 rounded-md whitespace-nowrap"
+                          >
+                            Confirm All
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteAll(false)}
+                            className="px-1.5 py-1 text-[11px] text-neutral-400 hover:text-white"
+                          >
+                            No
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmDeleteAll(true);
+                          setConfirmDelete(false);
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-red-400/90 hover:text-red-300 transition-colors"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Delete all {projects.length} active projects
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
-          </div>
+            ) : (
+              <div className="mt-2 space-y-1.5">
+                <button
+                  type="button"
+                  onClick={startEditingProject}
+                  className="w-full text-left group rounded-md px-1 -mx-1 py-0.5 hover:bg-neutral-900 transition-colors"
+                  title="Click to edit active project details"
+                >
+                  {activeProject.description ? (
+                    <p className="text-xs text-neutral-300 group-hover:text-white leading-relaxed line-clamp-3">
+                      {activeProject.description}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-neutral-500 group-hover:text-neutral-300 italic">
+                      Add project description...
+                    </p>
+                  )}
+                </button>
+                <div className="text-[11px] text-neutral-400 leading-snug">
+                  <span>
+                    Owner:{' '}
+                    <span className="font-medium text-neutral-200">
+                      {ownerMember ? ownerMember.name : 'Unassigned'}
+                    </span>
+                  </span>
+                  {altOwnerMember && (
+                    <>
+                      {' '}
+                      <span aria-hidden="true">·</span> Alt:{' '}
+                      <span className="font-medium text-neutral-200">{altOwnerMember.name}</span>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </>
         ) : (
-          <div className="mt-2 space-y-1.5">
+          <div className="rounded-lg bg-neutral-900 border border-neutral-800 p-3 space-y-2.5">
+            <p className="text-xs text-neutral-300">
+              No active projects in this workspace.
+            </p>
             <button
               type="button"
-              onClick={startEditingProject}
-              className="w-full text-left group rounded-md px-1 -mx-1 py-0.5 hover:bg-neutral-900 transition-colors"
-              title="Click to edit active project details"
+              onClick={() => {
+                onOpenNewProject();
+                onCloseMobile();
+              }}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-brand-600 hover:bg-brand-500 rounded-md transition-colors"
             >
-              {activeProject.description ? (
-                <p className="text-xs text-neutral-300 group-hover:text-white leading-relaxed line-clamp-3">
-                  {activeProject.description}
-                </p>
-              ) : (
-                <p className="text-xs text-neutral-500 group-hover:text-neutral-300 italic">
-                  Add project description...
-                </p>
-              )}
+              <FolderPlus className="w-3.5 h-3.5" />
+              Create Project
             </button>
-            <div className="text-[11px] text-neutral-400 leading-snug">
-              <span>
-                Owner:{' '}
-                <span className="font-medium text-neutral-200">
-                  {ownerMember ? ownerMember.name : 'Unassigned'}
-                </span>
-              </span>
-              {altOwnerMember && (
-                <>
-                  {' '}
-                  <span aria-hidden="true">·</span> Alt:{' '}
-                  <span className="font-medium text-neutral-200">{altOwnerMember.name}</span>
-                </>
-              )}
-            </div>
           </div>
         )}
       </div>
@@ -482,21 +567,27 @@ export function Sidebar({
       <div className="px-4 py-4 bg-black border-t border-neutral-800 flex-1 overflow-y-auto [color-scheme:dark]">
         <div className="flex items-center justify-between mb-2.5">
           <span className="text-xs font-medium text-neutral-400">Releases</span>
-          <button
-            type="button"
-            onClick={() => {
-              onOpenNewRelease();
-              onCloseMobile();
-            }}
-            className="inline-flex items-center gap-1 text-xs font-medium text-neutral-300 hover:text-white whitespace-nowrap shrink-0 transition-colors"
-            title="Create release"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Add
-          </button>
+          {activeProject && (
+            <button
+              type="button"
+              onClick={() => {
+                onOpenNewRelease();
+                onCloseMobile();
+              }}
+              className="inline-flex items-center gap-1 text-xs font-medium text-neutral-300 hover:text-white whitespace-nowrap shrink-0 transition-colors"
+              title="Create release"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add
+            </button>
+          )}
         </div>
 
-        {releases.length === 0 ? (
+        {!activeProject ? (
+          <p className="text-xs text-neutral-500 py-2">
+            Create a project to schedule releases.
+          </p>
+        ) : releases.length === 0 ? (
           <p className="text-xs text-neutral-500 py-2">
             No releases scheduled yet.
           </p>

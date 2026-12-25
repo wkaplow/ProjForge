@@ -5,6 +5,7 @@ import {
   DEPENDENCY_STATUS_META,
   DEPENDENCY_TYPE_META,
   PRIORITY_META,
+  REQUIREMENT_ITEM_TYPE_META,
   STORY_STATUS_META,
 } from '../types/requirements';
 import {
@@ -131,7 +132,7 @@ export function CsvImportModal({
   };
 
   const handleCommit = () => {
-    if (summary.validCount === 0 || summary.headerError) return;
+    if (!store.activeProject || summary.validCount === 0 || summary.headerError) return;
     if (target === 'stories') {
       const res = store.importStoriesBatch(store.activeProject.id, storyPreview.rows, mode);
       const parts: string[] = [];
@@ -148,6 +149,9 @@ export function CsvImportModal({
     onClose();
   };
 
+  if (!store.activeProject) return null;
+  const activeProject = store.activeProject;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-slate-900/40" onClick={onClose} aria-hidden="true" />
@@ -163,7 +167,7 @@ export function CsvImportModal({
             <FileSpreadsheet className="w-5 h-5 text-brand-600 shrink-0" />
             <div>
               <h2 className="font-display text-base font-bold text-slate-900">
-                Import CSV into {store.activeProject.key} — {store.activeProject.name}
+                Import CSV into {activeProject.key} — {activeProject.name}
               </h2>
               <p className="text-xs text-slate-500">
                 Upload a CSV file or paste rows below to preview changes before importing.
@@ -214,8 +218,8 @@ export function CsvImportModal({
                 type="button"
                 onClick={() =>
                   target === 'stories'
-                    ? downloadStoriesCsvTemplate(store.activeProject, store.projectReleases)
-                    : downloadDependenciesCsvTemplate(store.activeProject, store.projectReleases)
+                    ? downloadStoriesCsvTemplate(activeProject, store.projectReleases)
+                    : downloadDependenciesCsvTemplate(activeProject, store.projectReleases)
                 }
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg whitespace-nowrap"
               >
@@ -374,6 +378,7 @@ export function CsvImportModal({
                             <tr>
                               <th className="py-2 px-3">Row</th>
                               <th className="py-2 px-3">Action</th>
+                              <th className="py-2 px-3">Type</th>
                               <th className="py-2 px-3">Title</th>
                               <th className="py-2 px-3">Status</th>
                               <th className="py-2 px-3">Priority</th>
@@ -385,6 +390,7 @@ export function CsvImportModal({
                           <tbody className="divide-y divide-slate-100">
                             {storyPreview.rows.map((row) => {
                               const willUpdate = mode === 'upsert' && Boolean(row.matchedStoryId);
+                              const typeMeta = REQUIREMENT_ITEM_TYPE_META[row.itemType];
                               return (
                                 <tr
                                   key={row.rowNumber}
@@ -403,6 +409,13 @@ export function CsvImportModal({
                                     ) : (
                                       <span className="text-emerald-700">Create New</span>
                                     )}
+                                  </td>
+                                  <td
+                                    className={`py-2 px-3 whitespace-nowrap ${
+                                      row.itemType === 'requirement' ? 'font-semibold' : 'font-medium'
+                                    } ${typeMeta.textClass}`}
+                                  >
+                                    {typeMeta.label}
                                   </td>
                                   <td className="py-2 px-3 font-medium text-slate-900 max-w-[220px] truncate">
                                     {row.title || <span className="text-red-600 italic">Missing</span>}

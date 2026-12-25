@@ -35,6 +35,7 @@ import {
   DependencyStatus,
   PRIORITY_META,
   PriorityLevel,
+  REQUIREMENT_ITEM_TYPE_META,
   STORY_STATUS_META,
   StoryStatus,
   Subtask,
@@ -43,6 +44,7 @@ import {
   TaskStatus,
   TeamMember,
   UserStory,
+  getRequirementItemType,
 } from '../types/requirements';
 
 interface StoryDrawerProps {
@@ -538,6 +540,9 @@ export function StoryDrawer({
 
   if (!story) return null;
 
+  const itemType = getRequirementItemType(story);
+  const isRequirement = itemType === 'requirement';
+  const typeMeta = REQUIREMENT_ITEM_TYPE_META[itemType];
   const verifiedAc = story.acceptanceCriteria.filter((c) => c.verified).length;
   const doneTasks = story.tasks.filter((t) => t.status === 'done').length;
   const linkedDependencies = store.projectDependencies.filter((d) =>
@@ -601,15 +606,21 @@ export function StoryDrawer({
         {/* Drawer Header */}
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-2 text-xs text-slate-500 min-w-0">
+            <span className={`font-semibold whitespace-nowrap ${typeMeta.textClass}`}>
+              {typeMeta.label}
+            </span>
+            <span aria-hidden="true">·</span>
             {(() => {
               const hier = store.projectDomainHierarchy.byStoryId.get(story.id);
               return hier ? (
                 <>
-                  <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                  <span className="font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                     Req {hier.hierarchicalNumber}
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span className="font-mono font-medium text-slate-600">{story.code}</span>
+                  <span className="font-mono font-medium text-slate-600 whitespace-nowrap">
+                    {story.code}
+                  </span>
                   <span aria-hidden="true">/</span>
                   <span className="truncate">
                     {hier.domainSeq}. {hier.domain}
@@ -617,7 +628,9 @@ export function StoryDrawer({
                 </>
               ) : (
                 <>
-                  <span className="font-mono font-semibold text-slate-900">{story.code}</span>
+                  <span className="font-mono font-semibold text-slate-900 whitespace-nowrap">
+                    {story.code}
+                  </span>
                   <span aria-hidden="true">/</span>
                   <span className="truncate">{story.domain}</span>
                 </>
@@ -651,8 +664,8 @@ export function StoryDrawer({
                 type="button"
                 onClick={() => setConfirmDelete(true)}
                 className="p-1.5 text-slate-400 hover:text-red-600 rounded-md"
-                aria-label="Delete user story"
-                title="Delete user story"
+                aria-label={isRequirement ? 'Delete requirement' : 'Delete user story'}
+                title={isRequirement ? 'Delete requirement' : 'Delete user story'}
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -852,43 +865,141 @@ export function StoryDrawer({
             </div>
           </div>
 
-          {/* User Story Narrative */}
+          {/* User Story Narrative or Requirement Specification */}
           <div className="space-y-3 pb-6 border-b border-slate-200">
-            <h3 className="font-display text-sm font-semibold text-slate-900">
-              User Story Statement
-            </h3>
-            <div className="grid grid-cols-1 gap-2.5">
-              <div className="flex items-center gap-3">
-                <label className="w-16 text-xs font-medium text-slate-500 shrink-0">As a</label>
-                <input
-                  type="text"
-                  value={story.asA}
-                  onChange={(e) => store.updateStory(story.id, { asA: e.target.value })}
-                  placeholder="e.g., B2B procurement buyer"
-                  className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
-                />
-              </div>
-              <div className="flex items-center gap-3">
-                <label className="w-16 text-xs font-medium text-slate-500 shrink-0">I want</label>
-                <input
-                  type="text"
-                  value={story.iWant}
-                  onChange={(e) => store.updateStory(story.id, { iWant: e.target.value })}
-                  placeholder="e.g., to preview itemized regional tax before paying"
-                  className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
-                />
-              </div>
-              <div className="flex items-center gap-3">
-                <label className="w-16 text-xs font-medium text-slate-500 shrink-0">So that</label>
-                <input
-                  type="text"
-                  value={story.soThat}
-                  onChange={(e) => store.updateStory(story.id, { soThat: e.target.value })}
-                  placeholder="e.g., invoice totals match internal purchase approvals"
-                  className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
-                />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-sm font-semibold text-slate-900">
+                {isRequirement ? 'Requirement Specification' : 'User Story Statement'}
+              </h3>
+              <div
+                role="group"
+                aria-label="Item type"
+                className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (itemType !== 'story') {
+                      store.updateStory(story.id, { itemType: 'story' });
+                    }
+                  }}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                    !isRequirement
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Story
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (itemType !== 'requirement') {
+                      store.updateStory(story.id, { itemType: 'requirement' });
+                    }
+                  }}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                    isRequirement
+                      ? 'bg-white text-brand-700 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Requirement
+                </button>
               </div>
             </div>
+
+            {isRequirement ? (
+              <div className="space-y-3">
+                <div>
+                  <label
+                    htmlFor="drawer-req-given"
+                    className="block text-xs font-medium text-slate-600 mb-1"
+                  >
+                    Given (Preconditions)
+                  </label>
+                  <textarea
+                    id="drawer-req-given"
+                    rows={2}
+                    value={story.givenPreconditions ?? ''}
+                    onChange={(e) =>
+                      store.updateStory(story.id, { givenPreconditions: e.target.value })
+                    }
+                    placeholder="Describe the initial state, user permissions, or preconditions..."
+                    className="w-full px-3 py-2 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white leading-relaxed"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="drawer-req-when"
+                    className="block text-xs font-medium text-slate-600 mb-1"
+                  >
+                    When (Action / Trigger)
+                  </label>
+                  <textarea
+                    id="drawer-req-when"
+                    rows={2}
+                    value={story.whenTrigger ?? ''}
+                    onChange={(e) =>
+                      store.updateStory(story.id, { whenTrigger: e.target.value })
+                    }
+                    placeholder="Describe the user action, system event, or API trigger..."
+                    className="w-full px-3 py-2 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white leading-relaxed"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="drawer-req-then"
+                    className="block text-xs font-medium text-slate-600 mb-1"
+                  >
+                    Then (Expected Outcome)
+                  </label>
+                  <textarea
+                    id="drawer-req-then"
+                    rows={2}
+                    value={story.thenOutcome ?? ''}
+                    onChange={(e) =>
+                      store.updateStory(story.id, { thenOutcome: e.target.value })
+                    }
+                    placeholder="Describe the verifiable system behavior, output, or state change..."
+                    className="w-full px-3 py-2 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white leading-relaxed"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-2.5">
+                <div className="flex items-center gap-3">
+                  <label className="w-16 text-xs font-medium text-slate-500 shrink-0">As a</label>
+                  <input
+                    type="text"
+                    value={story.asA}
+                    onChange={(e) => store.updateStory(story.id, { asA: e.target.value })}
+                    placeholder="e.g., B2B procurement buyer"
+                    className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
+                  />
+                </div>
+                <div className="flex items-center gap-3">
+                  <label className="w-16 text-xs font-medium text-slate-500 shrink-0">I want</label>
+                  <input
+                    type="text"
+                    value={story.iWant}
+                    onChange={(e) => store.updateStory(story.id, { iWant: e.target.value })}
+                    placeholder="e.g., to preview itemized regional tax before paying"
+                    className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
+                  />
+                </div>
+                <div className="flex items-center gap-3">
+                  <label className="w-16 text-xs font-medium text-slate-500 shrink-0">So that</label>
+                  <input
+                    type="text"
+                    value={story.soThat}
+                    onChange={(e) => store.updateStory(story.id, { soThat: e.target.value })}
+                    placeholder="e.g., invoice totals match internal purchase approvals"
+                    className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="pt-2">
               <label className="block text-xs font-medium text-slate-500 mb-1">

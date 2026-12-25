@@ -38,12 +38,15 @@ import {
   DependencyItem,
   PRIORITY_META,
   PriorityLevel,
+  REQUIREMENT_ITEM_TYPE_META,
   Release,
+  RequirementItemType,
   STORY_STATUS_META,
   StoryStatus,
   TASK_STATUS_META,
   TeamMember,
   UserStory,
+  getRequirementItemType,
 } from '../types/requirements';
 import { downloadStoriesCsv } from '../utils/csvTransfer';
 import { normalizeDomainName } from '../utils/domainHierarchy';
@@ -116,6 +119,9 @@ function SortableStoryRow({
   );
 
   const member = members.find((m) => m.id === story.assigneeId);
+  const itemType = getRequirementItemType(story);
+  const typeMeta = REQUIREMENT_ITEM_TYPE_META[itemType];
+  const isRequirement = itemType === 'requirement';
   const priorityMeta = PRIORITY_META[story.priority];
   const statusMeta = STORY_STATUS_META[story.status];
   const blockedDepsCount = linkedDependencies.filter((d) => d.status === 'blocked').length;
@@ -131,7 +137,7 @@ function SortableStoryRow({
       }`}
     >
       {/* Main High-Density Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-[36px_54px_86px_minmax(0,1fr)_124px_104px_148px_132px_56px] items-center gap-2 lg:gap-3 px-4 py-3">
+      <div className="grid grid-cols-1 lg:grid-cols-[36px_54px_86px_92px_minmax(0,1fr)_120px_100px_144px_128px_54px] items-center gap-2 lg:gap-3 px-4 py-3">
         {/* Drag Handle */}
         <div className="flex items-center gap-1">
           <button
@@ -139,7 +145,7 @@ function SortableStoryRow({
             {...attributes}
             {...listeners}
             className="p-1 text-slate-400 hover:text-slate-700 cursor-grab active:cursor-grabbing rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
-            aria-label={`Drag to reorder requirement ${hierarchicalNumber} (${story.code}) within domain`}
+            aria-label={`Drag to reorder ${typeMeta.label.toLowerCase()} ${hierarchicalNumber} (${story.code}) within domain`}
             title="Drag to reorder within domain"
           >
             <GripVertical className="w-4 h-4" />
@@ -151,7 +157,7 @@ function SortableStoryRow({
           {hierarchicalNumber}
         </div>
 
-        {/* Story Code */}
+        {/* Code */}
         <div className="flex items-center justify-between lg:justify-start gap-2">
           <div className="flex items-center gap-1.5">
             <button
@@ -170,8 +176,27 @@ function SortableStoryRow({
               {story.code}
             </span>
           </div>
-          <span className="lg:hidden text-xs font-mono font-semibold tabular-nums text-slate-600">
-            Req {hierarchicalNumber}
+          <div className="lg:hidden flex items-center gap-2 text-xs">
+            <span className={`${isRequirement ? 'font-semibold' : 'font-medium'} ${typeMeta.textClass}`}>
+              {typeMeta.label}
+            </span>
+            <span aria-hidden="true" className="text-slate-300">
+              ·
+            </span>
+            <span className="font-mono font-semibold tabular-nums text-slate-600">
+              Req {hierarchicalNumber}
+            </span>
+          </div>
+        </div>
+
+        {/* Type Column (Story vs Requirement) */}
+        <div className="hidden lg:block">
+          <span
+            className={`text-xs whitespace-nowrap ${
+              isRequirement ? 'font-semibold' : 'font-medium'
+            } ${typeMeta.textClass}`}
+          >
+            {typeMeta.label}
           </span>
         </div>
 
@@ -320,15 +345,40 @@ function SortableStoryRow({
         </div>
       </div>
 
-      {/* Expandable Inline Breakdown (Tasks, Subtasks, Acceptance Criteria & Linked Dependencies) */}
+      {/* Expandable Inline Breakdown (Specification/Story, Tasks, Subtasks, Acceptance Criteria & Linked Dependencies) */}
       {expanded && (
         <div className="px-6 lg:pl-24 lg:pr-6 pb-5 pt-2 bg-slate-50/70 border-t border-slate-100">
-          {(story.asA || story.iWant || story.soThat) && (
-            <p className="text-xs text-slate-600 leading-relaxed mb-4 max-w-3xl">
-              <span className="font-medium text-slate-800">As a</span> {story.asA || 'user'},{' '}
-              <span className="font-medium text-slate-800">I want</span> {story.iWant || '…'},{' '}
-              <span className="font-medium text-slate-800">so that</span> {story.soThat || '…'}.
-            </p>
+          {isRequirement ? (
+            (story.givenPreconditions || story.whenTrigger || story.thenOutcome) && (
+              <dl className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4 max-w-5xl text-xs">
+                <div className="bg-white border border-slate-200/80 rounded-lg px-3 py-2">
+                  <dt className="font-semibold text-slate-700 mb-0.5">Given (Preconditions)</dt>
+                  <dd className="text-slate-600 leading-relaxed">
+                    {story.givenPreconditions || '—'}
+                  </dd>
+                </div>
+                <div className="bg-white border border-slate-200/80 rounded-lg px-3 py-2">
+                  <dt className="font-semibold text-slate-700 mb-0.5">When (Action / Trigger)</dt>
+                  <dd className="text-slate-600 leading-relaxed">
+                    {story.whenTrigger || '—'}
+                  </dd>
+                </div>
+                <div className="bg-white border border-slate-200/80 rounded-lg px-3 py-2">
+                  <dt className="font-semibold text-slate-700 mb-0.5">Then (Expected Outcome)</dt>
+                  <dd className="text-slate-600 leading-relaxed">
+                    {story.thenOutcome || '—'}
+                  </dd>
+                </div>
+              </dl>
+            )
+          ) : (
+            (story.asA || story.iWant || story.soThat) && (
+              <p className="text-xs text-slate-600 leading-relaxed mb-4 max-w-3xl">
+                <span className="font-medium text-slate-800">As a</span> {story.asA || 'user'},{' '}
+                <span className="font-medium text-slate-800">I want</span> {story.iWant || '…'},{' '}
+                <span className="font-medium text-slate-800">so that</span> {story.soThat || '…'}.
+              </p>
+            )
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -530,11 +580,13 @@ export function BacklogView({
 }: BacklogViewProps) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | StoryStatus>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | RequirementItemType>('all');
   const [priorityFilter, setPriorityFilter] = useState<'all' | PriorityLevel>('all');
   const [domainFilter, setDomainFilter] = useState<string>('all');
   const [blockedOnly, setBlockedOnly] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [collapsedDomains, setCollapsedDomains] = useState<Record<string, boolean>>({});
+  const [quickItemType, setQuickItemType] = useState<RequirementItemType>('story');
   const [quickTitle, setQuickTitle] = useState('');
   const [quickDomainSelection, setQuickDomainSelection] = useState<string>('');
   const [quickNewDomain, setQuickNewDomain] = useState('');
@@ -595,7 +647,9 @@ export function BacklogView({
       })
       .map((group) => {
         const matchingStories = group.stories.filter(({ story, hierarchicalNumber }) => {
+          const itemType = getRequirementItemType(story);
           if (statusFilter !== 'all' && story.status !== statusFilter) return false;
+          if (typeFilter !== 'all' && itemType !== typeFilter) return false;
           if (priorityFilter !== 'all' && story.priority !== priorityFilter) return false;
           if (releaseFilter === 'unassigned' && story.releaseId !== null) return false;
           if (
@@ -614,16 +668,22 @@ export function BacklogView({
             if (!hasBlockingDep && !hasBlockedTask) return false;
           }
           if (q) {
+            const typeMeta = REQUIREMENT_ITEM_TYPE_META[itemType];
             const haystack = [
               hierarchicalNumber,
               `${group.domainSeq}`,
               group.domain,
+              typeMeta.label,
+              typeMeta.fullLabel,
               story.code,
               story.title,
               story.domain,
               story.asA,
               story.iWant,
               story.soThat,
+              story.givenPreconditions ?? '',
+              story.whenTrigger ?? '',
+              story.thenOutcome ?? '',
               ...story.tasks.map((t) => t.title),
               ...story.acceptanceCriteria.map((c) => c.text),
             ]
@@ -639,6 +699,12 @@ export function BacklogView({
           stories: matchingStories,
           shownPoints: matchingStories.reduce((sum, item) => sum + item.story.points, 0),
           shownDone: matchingStories.filter((item) => item.story.status === 'done').length,
+          storyCount: matchingStories.filter(
+            (item) => getRequirementItemType(item.story) === 'story'
+          ).length,
+          requirementCount: matchingStories.filter(
+            (item) => getRequirementItemType(item.story) === 'requirement'
+          ).length,
         };
       })
       .filter((group) => group.stories.length > 0);
@@ -646,6 +712,7 @@ export function BacklogView({
     hierarchy.groups,
     search,
     statusFilter,
+    typeFilter,
     priorityFilter,
     domainFilter,
     releaseFilter,
@@ -674,6 +741,7 @@ export function BacklogView({
   };
 
   const handleMoveDomain = (domainName: string, direction: -1 | 1) => {
+    if (!store.activeProject) return;
     const list = [...hierarchy.orderedDomains];
     const idx = list.findIndex((d) => d.toLowerCase() === domainName.toLowerCase());
     if (idx === -1) return;
@@ -685,6 +753,7 @@ export function BacklogView({
 
   const handleQuickAdd = (e: FormEvent) => {
     e.preventDefault();
+    if (!store.activeProject) return;
     const title = quickTitle.trim();
     if (!title) return;
     if (isQuickAddingNewDomain && !quickNewDomain.trim()) return;
@@ -694,10 +763,14 @@ export function BacklogView({
         : effectiveQuickDomainSelection
     );
     const created = store.createStory(store.activeProject.id, {
+      itemType: quickItemType,
       title,
       asA: '',
       iWant: '',
       soThat: '',
+      givenPreconditions: '',
+      whenTrigger: '',
+      thenOutcome: '',
       description: '',
       status: 'backlog',
       priority: priorityFilter !== 'all' ? priorityFilter : 'medium',
@@ -729,6 +802,7 @@ export function BacklogView({
   const hasActiveFilters =
     search.trim() !== '' ||
     statusFilter !== 'all' ||
+    typeFilter !== 'all' ||
     priorityFilter !== 'all' ||
     domainFilter !== 'all' ||
     releaseFilter !== 'all' ||
@@ -763,7 +837,8 @@ export function BacklogView({
           )}
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              if (!store.activeProject) return;
               downloadStoriesCsv(
                 store.activeProject,
                 filteredStories,
@@ -771,8 +846,8 @@ export function BacklogView({
                 store.db.teamMembers,
                 store.projectDependencies,
                 hierarchy.byStoryId
-              )
-            }
+              );
+            }}
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
             title="Export currently filtered stories to CSV"
           >
@@ -781,15 +856,16 @@ export function BacklogView({
           </button>
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              if (!store.activeProject) return;
               downloadProjectHtmlReport(
                 store.activeProject,
                 store.projectReleases,
                 store.projectStories,
                 store.db.teamMembers,
                 { scopeReleaseId: releaseFilter, dependencies: store.projectDependencies }
-              )
-            }
+              );
+            }}
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5 text-slate-500" />
@@ -833,6 +909,17 @@ export function BacklogView({
               className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600"
             />
           </div>
+
+          <select
+            aria-label="Filter by type"
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as 'all' | RequirementItemType)}
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600"
+          >
+            <option value="all">All Types</option>
+            <option value="story">Stories</option>
+            <option value="requirement">Requirements</option>
+          </select>
 
           <select
             aria-label="Filter by domain"
@@ -884,7 +971,7 @@ export function BacklogView({
                 ? 'bg-red-50 border-red-300 text-red-800'
                 : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
             }`}
-            title="Show only stories with blocked/at-risk dependencies or blocked tasks"
+            title="Show only items with blocked/at-risk dependencies or blocked tasks"
           >
             <AlertTriangle className="w-3.5 h-3.5" />
             Blocked Only
@@ -896,6 +983,7 @@ export function BacklogView({
               onClick={() => {
                 setSearch('');
                 setStatusFilter('all');
+                setTypeFilter('all');
                 setPriorityFilter('all');
                 setDomainFilter('all');
                 setBlockedOnly(false);
@@ -911,17 +999,30 @@ export function BacklogView({
 
       {/* Main Requirements Table Surface */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        {/* Quick Capture Row with Domain Selector */}
+        {/* Quick Capture Row with Type & Domain Selector */}
         <form
           onSubmit={handleQuickAdd}
           className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 px-4 py-2.5 bg-slate-50/80 border-b border-slate-200"
         >
           <Plus className="w-4 h-4 text-slate-400 shrink-0" />
+          <select
+            aria-label="Quick capture item type"
+            value={quickItemType}
+            onChange={(e) => setQuickItemType(e.target.value as RequirementItemType)}
+            className="px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600 shrink-0"
+          >
+            <option value="story">Story</option>
+            <option value="requirement">Requirement</option>
+          </select>
           <input
             type="text"
             value={quickTitle}
             onChange={(e) => setQuickTitle(e.target.value)}
-            placeholder="Quick-capture a new requirement and press Enter..."
+            placeholder={
+              quickItemType === 'requirement'
+                ? 'Quick-capture a new requirement title and press Enter...'
+                : 'Quick-capture a new user story title and press Enter...'
+            }
             className="flex-1 min-w-[200px] bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
           />
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 w-full sm:w-auto">
@@ -934,7 +1035,7 @@ export function BacklogView({
                   setQuickNewDomain('');
                 }
               }}
-              aria-label="Domain area for quick-captured requirement"
+              aria-label="Domain area for quick-captured item"
               className="flex-1 sm:w-44 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600"
             >
               {hierarchy.groups.map((g) => (
@@ -961,17 +1062,18 @@ export function BacklogView({
               disabled={!quickTitle.trim() || (isQuickAddingNewDomain && !quickNewDomain.trim())}
               className="px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-40 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
-              Add Story
+              {quickItemType === 'requirement' ? 'Add Requirement' : 'Add Story'}
             </button>
           </div>
         </form>
 
         {/* Table Column Header */}
-        <div className="hidden lg:grid lg:grid-cols-[36px_54px_86px_minmax(0,1fr)_124px_104px_148px_132px_56px] items-center gap-3 px-4 py-2.5 text-xs font-medium text-slate-500 border-b border-slate-200 bg-white">
+        <div className="hidden lg:grid lg:grid-cols-[36px_54px_86px_92px_minmax(0,1fr)_120px_100px_144px_128px_54px] items-center gap-3 px-4 py-2.5 text-xs font-medium text-slate-500 border-b border-slate-200 bg-white">
           <span className="sr-only">Reorder</span>
           <span>Req #</span>
           <span>Key</span>
-          <span>Requirement &amp; Scope</span>
+          <span>Type</span>
+          <span>Title &amp; Scope</span>
           <span>Status</span>
           <span>Priority</span>
           <span>Release</span>
@@ -984,13 +1086,13 @@ export function BacklogView({
           <div className="px-6 py-14 text-center">
             <p className="text-sm font-medium text-slate-900">
               {store.projectStories.length === 0
-                ? 'No requirements captured for this project yet'
-                : 'No requirements match your current filters'}
+                ? 'No requirements or stories captured for this project yet'
+                : 'No items match your current filters'}
             </p>
             <p className="mt-1 text-xs text-slate-500 max-w-md mx-auto">
               {store.projectStories.length === 0
-                ? 'Capture your first requirement with a domain, acceptance criteria, tasks, and subtasks to begin release planning.'
-                : 'Clear active search or filters to view all domain-grouped requirements.'}
+                ? 'Capture your first user story or structured requirement (Given / When / Then) with a domain to begin release planning.'
+                : 'Clear active search or filters to view all domain-grouped stories and requirements.'}
             </p>
             <div className="mt-4 flex items-center justify-center gap-3">
               {hasActiveFilters && (
@@ -999,6 +1101,7 @@ export function BacklogView({
                   onClick={() => {
                     setSearch('');
                     setStatusFilter('all');
+                    setTypeFilter('all');
                     setPriorityFilter('all');
                     setDomainFilter('all');
                     setBlockedOnly(false);
@@ -1014,7 +1117,7 @@ export function BacklogView({
                 onClick={onOpenCreateStory}
                 className="px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg whitespace-nowrap"
               >
-                Create User Story
+                New Story or Requirement
               </button>
             </div>
           </div>
@@ -1028,6 +1131,17 @@ export function BacklogView({
               const canMoveUp = domainIdx > 0;
               const canMoveDown =
                 domainIdx !== -1 && domainIdx < hierarchy.orderedDomains.length - 1;
+
+              const typeBreakdown = [
+                group.storyCount > 0
+                  ? `${group.storyCount} ${group.storyCount === 1 ? 'story' : 'stories'}`
+                  : null,
+                group.requirementCount > 0
+                  ? `${group.requirementCount} ${group.requirementCount === 1 ? 'req' : 'reqs'}`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(', ');
 
               return (
                 <section key={group.domain} aria-label={`Domain ${group.domainSeq}: ${group.domain}`}>
@@ -1068,9 +1182,7 @@ export function BacklogView({
                       </h2>
 
                       <span className="text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
-                        · {group.stories.length}{' '}
-                        {group.stories.length === 1 ? 'requirement' : 'requirements'} ·{' '}
-                        {group.shownPoints} pts · {group.shownDone} done
+                        · {typeBreakdown} · {group.shownPoints} pts · {group.shownDone} done
                       </span>
                     </div>
 

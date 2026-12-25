@@ -33,7 +33,7 @@ interface MinimalWorkspaceDB {
   releases: unknown[];
   stories: unknown[];
   teamMembers: Array<{ id: string; name?: string }>;
-  activeProjectId?: string;
+  activeProjectId?: string | null;
   activeMemberId?: string;
   lastSavedAt?: string;
   auditLog?: unknown[];

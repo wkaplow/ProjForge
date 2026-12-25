@@ -2,6 +2,7 @@ import {
   Download,
   FileCode2,
   FileSpreadsheet,
+  FolderPlus,
   History,
   Redo2,
   RotateCcw,
@@ -22,22 +23,26 @@ import { CsvImportTarget } from './CsvImportModal';
 interface TeamAndDataViewProps {
   store: WorkspaceStore;
   onProjectDeleted?: () => void;
+  onOpenNewProject?: () => void;
   onOpenCsvImport?: (target: CsvImportTarget) => void;
 }
 
 export function TeamAndDataView({
   store,
   onProjectDeleted,
+  onOpenNewProject,
   onOpenCsvImport,
 }: TeamAndDataViewProps) {
-  const [projectName, setProjectName] = useState(store.activeProject.name);
-  const [projectKey, setProjectKey] = useState(store.activeProject.key);
-  const [projectDescription, setProjectDescription] = useState(store.activeProject.description);
-  const [projectOwnerId, setProjectOwnerId] = useState<string>(store.activeProject.ownerId ?? '');
+  const activeProject = store.activeProject;
+  const [projectName, setProjectName] = useState(activeProject?.name ?? '');
+  const [projectKey, setProjectKey] = useState(activeProject?.key ?? '');
+  const [projectDescription, setProjectDescription] = useState(activeProject?.description ?? '');
+  const [projectOwnerId, setProjectOwnerId] = useState<string>(activeProject?.ownerId ?? '');
   const [projectAltOwnerId, setProjectAltOwnerId] = useState<string>(
-    store.activeProject.alternateOwnerId ?? ''
+    activeProject?.alternateOwnerId ?? ''
   );
   const [confirmDeleteProject, setConfirmDeleteProject] = useState(false);
+  const [confirmDeleteAllProjects, setConfirmDeleteAllProjects] = useState(false);
   const [name, setName] = useState('');
   const [role, setRole] = useState('');
   const [email, setEmail] = useState('');
@@ -48,19 +53,20 @@ export function TeamAndDataView({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    setProjectName(store.activeProject.name);
-    setProjectKey(store.activeProject.key);
-    setProjectDescription(store.activeProject.description);
-    setProjectOwnerId(store.activeProject.ownerId ?? '');
-    setProjectAltOwnerId(store.activeProject.alternateOwnerId ?? '');
+    setProjectName(activeProject?.name ?? '');
+    setProjectKey(activeProject?.key ?? '');
+    setProjectDescription(activeProject?.description ?? '');
+    setProjectOwnerId(activeProject?.ownerId ?? '');
+    setProjectAltOwnerId(activeProject?.alternateOwnerId ?? '');
     setConfirmDeleteProject(false);
+    setConfirmDeleteAllProjects(false);
   }, [
-    store.activeProject.id,
-    store.activeProject.name,
-    store.activeProject.key,
-    store.activeProject.description,
-    store.activeProject.ownerId,
-    store.activeProject.alternateOwnerId,
+    activeProject?.id,
+    activeProject?.name,
+    activeProject?.key,
+    activeProject?.description,
+    activeProject?.ownerId,
+    activeProject?.alternateOwnerId,
   ]);
 
   const normalizedKey = projectKey.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
@@ -68,22 +74,19 @@ export function TeamAndDataView({
   const resolvedAltOwner =
     projectAltOwnerId && projectAltOwnerId !== resolvedOwner ? projectAltOwnerId : null;
 
-  const projectDirty =
-    projectName.trim() !== store.activeProject.name ||
-    normalizedKey !== store.activeProject.key ||
-    projectDescription.trim() !== store.activeProject.description ||
-    resolvedOwner !== store.activeProject.ownerId ||
-    resolvedAltOwner !== store.activeProject.alternateOwnerId;
-
-  const ownerMember =
-    store.db.teamMembers.find((m) => m.id === store.activeProject.ownerId) ?? null;
-  const altOwnerMember =
-    store.db.teamMembers.find((m) => m.id === store.activeProject.alternateOwnerId) ?? null;
+  const projectDirty = Boolean(
+    activeProject &&
+      (projectName.trim() !== activeProject.name ||
+        normalizedKey !== activeProject.key ||
+        projectDescription.trim() !== activeProject.description ||
+        resolvedOwner !== activeProject.ownerId ||
+        resolvedAltOwner !== activeProject.alternateOwnerId)
+  );
 
   const handleSaveProject = (e: FormEvent) => {
     e.preventDefault();
-    if (!projectName.trim() || !normalizedKey) return;
-    store.updateProject(store.activeProject.id, {
+    if (!activeProject || !projectName.trim() || !normalizedKey) return;
+    store.updateProject(activeProject.id, {
       name: projectName,
       key: normalizedKey,
       description: projectDescription,
@@ -97,15 +100,31 @@ export function TeamAndDataView({
   };
 
   const handleDeleteActiveProject = () => {
-    const deletedLabel = `${store.activeProject.key} — ${store.activeProject.name}`;
-    const res = store.deleteProject(store.activeProject.id);
+    if (!activeProject) return;
+    const deletedLabel = `${activeProject.key} — ${activeProject.name}`;
+    const res = store.deleteProject(activeProject.id);
     if (res.ok) {
       setConfirmDeleteProject(false);
       onProjectDeleted?.();
-      setFeedback({ type: 'ok', text: `Deleted project ${deletedLabel}.` });
+      setFeedback({ type: 'ok', text: `Deleted project ${deletedLabel}. Use Undo to restore.` });
     } else {
       setConfirmDeleteProject(false);
       setFeedback({ type: 'err', text: res.error ?? 'Unable to delete project.' });
+    }
+  };
+
+  const handleDeleteAllProjects = () => {
+    const res = store.deleteAllProjects();
+    setConfirmDeleteAllProjects(false);
+    setConfirmDeleteProject(false);
+    if (res.ok) {
+      onProjectDeleted?.();
+      setFeedback({
+        type: 'ok',
+        text: `Deleted all ${res.deletedCount} active ${
+          res.deletedCount === 1 ? 'project' : 'projects'
+        }. Use Undo to restore.`,
+      });
     }
   };
 
@@ -142,8 +161,9 @@ export function TeamAndDataView({
   };
 
   const handleExportHtml = () => {
+    if (!activeProject) return;
     const filename = downloadProjectHtmlReport(
-      store.activeProject,
+      activeProject,
       store.projectReleases,
       store.projectStories,
       store.db.teamMembers,
@@ -151,7 +171,7 @@ export function TeamAndDataView({
     );
     setFeedback({
       type: 'ok',
-      text: `Exported interactive HTML report (${filename}) for ${store.activeProject.name}.`,
+      text: `Exported interactive HTML report (${filename}) for ${activeProject.name}.`,
     });
   };
 
@@ -232,219 +252,220 @@ export function TeamAndDataView({
               Update the name, key prefix, and description displayed across the workspace and exported HTML reports.
             </p>
           </div>
-          <span className="text-xs font-mono text-slate-500">
-            Current key: {store.activeProject.key}
-          </span>
-        </div>
-
-        <form onSubmit={handleSaveProject} className="p-5 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl">
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="active-project-name"
-                className="block text-xs font-medium text-slate-700 mb-1"
-              >
-                Project Name
-              </label>
-              <input
-                id="active-project-name"
-                type="text"
-                required
-                value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-                className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="active-project-key"
-                className="block text-xs font-medium text-slate-700 mb-1"
-              >
-                Key Prefix
-              </label>
-              <input
-                id="active-project-key"
-                type="text"
-                required
-                maxLength={5}
-                value={projectKey}
-                onChange={(e) =>
-                  setProjectKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
-                }
-                placeholder="PRJ"
-                className="w-full px-3 py-2 text-sm font-mono uppercase text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
-            <div>
-              <label
-                htmlFor="active-project-owner"
-                className="block text-xs font-medium text-slate-700 mb-1"
-              >
-                Project Owner
-              </label>
-              <select
-                id="active-project-owner"
-                value={projectOwnerId}
-                onChange={(e) => {
-                  const nextOwner = e.target.value;
-                  setProjectOwnerId(nextOwner);
-                  if (projectAltOwnerId === nextOwner) {
-                    setProjectAltOwnerId('');
-                  }
-                }}
-                className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
-              >
-                <option value="">Unassigned</option>
-                {store.db.teamMembers.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name} ({m.role})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="active-project-alt-owner"
-                className="block text-xs font-medium text-slate-700 mb-1"
-              >
-                Alternative Owner
-              </label>
-              <select
-                id="active-project-alt-owner"
-                value={projectAltOwnerId}
-                onChange={(e) => setProjectAltOwnerId(e.target.value)}
-                className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
-              >
-                <option value="">None</option>
-                {store.db.teamMembers
-                  .filter((m) => m.id !== projectOwnerId)
-                  .map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name} ({m.role})
-                    </option>
-                  ))}
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="active-project-description"
-              className="block text-xs font-medium text-slate-700 mb-1"
-            >
-              Project Description
-            </label>
-            <textarea
-              id="active-project-description"
-              rows={3}
-              value={projectDescription}
-              onChange={(e) => setProjectDescription(e.target.value)}
-              placeholder="Brief overview of the project's scope, goals, and key deliverables..."
-              className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-slate-500">
-              Updating the key prefix also re-prefixes existing user story IDs in this project.
-            </p>
-            <div className="flex items-center gap-2">
-              {projectDirty && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProjectName(store.activeProject.name);
-                    setProjectKey(store.activeProject.key);
-                    setProjectDescription(store.activeProject.description);
-                    setProjectOwnerId(store.activeProject.ownerId ?? '');
-                    setProjectAltOwnerId(store.activeProject.alternateOwnerId ?? '');
-                  }}
-                  className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg"
-                >
-                  Reset
-                </button>
-              )}
-              <button
-                type="submit"
-                disabled={!projectDirty || !projectName.trim() || !normalizedKey}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap"
-              >
-                <Save className="w-3.5 h-3.5" />
-                Save Project Details
-              </button>
-            </div>
-          </div>
-        </form>
-
-        {/* Owner / Alternative Owner Project Deletion */}
-        <div className="px-5 py-3.5 bg-slate-50/70 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-slate-600">
-            {store.canDeleteActiveProject ? (
-              store.db.projects.length > 1 ? (
-                <span>
-                  Authorized as{' '}
-                  <span className="font-medium text-slate-900">
-                    {store.activeProject.ownerId === store.activeMember.id
-                      ? 'Project Owner'
-                      : 'Alternative Owner'}
-                  </span>{' '}
-                  ({store.activeMember.name}) to delete this project.
-                </span>
-              ) : (
-                <span>
-                  Create another project before deleting the only remaining project in the workspace.
-                </span>
-              )
-            ) : (
-              <span>
-                Only the project owner ({ownerMember ? ownerMember.name : 'unassigned'})
-                {altOwnerMember ? ` or alternative owner (${altOwnerMember.name})` : ''} can delete
-                this project. Signed in as {store.activeMember.name}.
-              </span>
-            )}
-          </div>
-
-          {store.canDeleteActiveProject && (
-            <div className="shrink-0">
-              {confirmDeleteProject ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-medium text-red-700">
-                    Delete {store.activeProject.name} and all its releases, stories, and dependencies?
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleDeleteActiveProject}
-                    className="px-3 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg whitespace-nowrap"
-                  >
-                    Confirm Delete
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeleteProject(false)}
-                    className="px-3 py-1.5 text-xs text-slate-600 hover:text-slate-900"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  disabled={store.db.projects.length <= 1}
-                  onClick={() => setConfirmDeleteProject(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-red-700 bg-white border border-red-200 hover:bg-red-50 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete Project
-                </button>
-              )}
-            </div>
+          {activeProject && (
+            <span className="text-xs font-mono text-slate-500">
+              Current key: {activeProject.key}
+            </span>
           )}
         </div>
+
+        {activeProject ? (
+          <>
+            <form onSubmit={handleSaveProject} className="p-5 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl">
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="active-project-name"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Project Name
+                  </label>
+                  <input
+                    id="active-project-name"
+                    type="text"
+                    required
+                    value={projectName}
+                    onChange={(e) => setProjectName(e.target.value)}
+                    className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="active-project-key"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Key Prefix
+                  </label>
+                  <input
+                    id="active-project-key"
+                    type="text"
+                    required
+                    maxLength={5}
+                    value={projectKey}
+                    onChange={(e) =>
+                      setProjectKey(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+                    }
+                    placeholder="PRJ"
+                    className="w-full px-3 py-2 text-sm font-mono uppercase text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+                <div>
+                  <label
+                    htmlFor="active-project-owner"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Project Owner
+                  </label>
+                  <select
+                    id="active-project-owner"
+                    value={projectOwnerId}
+                    onChange={(e) => {
+                      const nextOwner = e.target.value;
+                      setProjectOwnerId(nextOwner);
+                      if (projectAltOwnerId === nextOwner) {
+                        setProjectAltOwnerId('');
+                      }
+                    }}
+                    className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                  >
+                    <option value="">Unassigned</option>
+                    {store.db.teamMembers.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} ({m.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="active-project-alt-owner"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Alternative Owner
+                  </label>
+                  <select
+                    id="active-project-alt-owner"
+                    value={projectAltOwnerId}
+                    onChange={(e) => setProjectAltOwnerId(e.target.value)}
+                    className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                  >
+                    <option value="">None</option>
+                    {store.db.teamMembers
+                      .filter((m) => m.id !== projectOwnerId)
+                      .map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name} ({m.role})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="active-project-description"
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  Project Description
+                </label>
+                <textarea
+                  id="active-project-description"
+                  rows={3}
+                  value={projectDescription}
+                  onChange={(e) => setProjectDescription(e.target.value)}
+                  placeholder="Brief overview of the project's scope, goals, and key deliverables..."
+                  className="w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-slate-500">
+                  Updating the key prefix also re-prefixes existing user story IDs in this project.
+                </p>
+                <div className="flex items-center gap-2">
+                  {projectDirty && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProjectName(activeProject.name);
+                        setProjectKey(activeProject.key);
+                        setProjectDescription(activeProject.description);
+                        setProjectOwnerId(activeProject.ownerId ?? '');
+                        setProjectAltOwnerId(activeProject.alternateOwnerId ?? '');
+                      }}
+                      className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg"
+                    >
+                      Reset
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={!projectDirty || !projectName.trim() || !normalizedKey}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    Save Project Details
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            {/* Project Deletion */}
+            <div className="px-5 py-3.5 bg-slate-50/70 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-slate-600">
+                Delete <span className="font-medium text-slate-900">{activeProject.name}</span> and
+                all its releases, stories, and dependencies. You can undo this change at any time.
+              </div>
+
+              <div className="shrink-0">
+                {confirmDeleteProject ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-medium text-red-700">
+                      Delete {activeProject.name}?
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleDeleteActiveProject}
+                      className="px-3 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg whitespace-nowrap"
+                    >
+                      Confirm Delete
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteProject(false)}
+                      className="px-3 py-1.5 text-xs text-slate-600 hover:text-slate-900"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteProject(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete Project
+                  </button>
+                )}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="p-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-medium text-slate-900">No active projects</p>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Create a new project, import a JSON backup, or use Undo to restore deleted projects.
+              </p>
+            </div>
+            {onOpenNewProject && (
+              <button
+                type="button"
+                onClick={onOpenNewProject}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg whitespace-nowrap"
+              >
+                <FolderPlus className="w-3.5 h-3.5" />
+                Create Project
+              </button>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Team Directory */}
@@ -588,8 +609,9 @@ export function TeamAndDataView({
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
+              disabled={!activeProject}
               onClick={handleExportHtml}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg whitespace-nowrap"
             >
               <FileCode2 className="w-3.5 h-3.5" />
               Export Interactive HTML Report
@@ -623,8 +645,9 @@ export function TeamAndDataView({
             {onOpenCsvImport && (
               <button
                 type="button"
+                disabled={!activeProject}
                 onClick={() => onOpenCsvImport('stories')}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg whitespace-nowrap"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5 text-slate-500" />
                 Import CSV
@@ -633,9 +656,11 @@ export function TeamAndDataView({
 
             <button
               type="button"
+              disabled={!activeProject}
               onClick={() => {
+                if (!activeProject) return;
                 const file = downloadStoriesCsv(
-                  store.activeProject,
+                  activeProject,
                   store.projectStories,
                   store.projectReleases,
                   store.db.teamMembers,
@@ -644,7 +669,7 @@ export function TeamAndDataView({
                 );
                 setFeedback({ type: 'ok', text: `Exported stories CSV (${file}).` });
               }}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               Stories CSV
@@ -652,9 +677,11 @@ export function TeamAndDataView({
 
             <button
               type="button"
+              disabled={!activeProject}
               onClick={() => {
+                if (!activeProject) return;
                 const file = downloadDependenciesCsv(
-                  store.activeProject,
+                  activeProject,
                   store.projectDependencies,
                   store.projectReleases,
                   store.db.teamMembers,
@@ -662,14 +689,50 @@ export function TeamAndDataView({
                 );
                 setFeedback({ type: 'ok', text: `Exported dependencies CSV (${file}).` });
               }}
-              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               Dependencies CSV
             </button>
           </div>
 
-          <div>
+          <div className="flex flex-wrap items-center gap-2">
+            {store.db.projects.length > 0 &&
+              (confirmDeleteAllProjects ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-red-700">
+                    Delete all {store.db.projects.length} active{' '}
+                    {store.db.projects.length === 1 ? 'project' : 'projects'}?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleDeleteAllProjects}
+                    className="px-3 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg whitespace-nowrap"
+                  >
+                    Confirm Delete All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteAllProjects(false)}
+                    className="px-3 py-1.5 text-xs text-slate-600 hover:text-slate-900"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDeleteAllProjects(true);
+                    setConfirmReset(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-lg whitespace-nowrap"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete All Projects ({store.db.projects.length})
+                </button>
+              ))}
+
             {confirmReset ? (
               <div className="flex items-center gap-2">
                 <span className="text-xs text-red-700">Replace all data with sample project?</span>
@@ -695,7 +758,10 @@ export function TeamAndDataView({
             ) : (
               <button
                 type="button"
-                onClick={() => setConfirmReset(true)}
+                onClick={() => {
+                  setConfirmReset(true);
+                  setConfirmDeleteAllProjects(false);
+                }}
                 className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 hover:text-red-700 rounded-lg whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" />

@@ -1,4 +1,4 @@
-import { Menu, Plus } from 'lucide-react';
+import { Database, FolderPlus, Menu, Plus, RotateCcw, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Avatar } from './components/Avatar';
 import { BacklogView } from './components/BacklogView';
@@ -189,6 +189,22 @@ export default function App() {
     setCsvImportOpen(true);
   };
 
+  const handleDeleteAllActiveProjects = useCallback(() => {
+    const res = store.deleteAllProjects();
+    if (!res.ok) return;
+    setReleaseFilter('all');
+    setDependencyReleaseFilter('all');
+    setSelectedStoryId(null);
+    setToast({
+      message: `Deleted all ${res.deletedCount} active ${
+        res.deletedCount === 1 ? 'project' : 'projects'
+      }`,
+      tone: 'history',
+      actionLabel: 'Undo',
+      onAction: () => handleUndo(1),
+    });
+  }, [store.deleteAllProjects, handleUndo]);
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">
       {/* Persistent Workspace Sidebar */}
@@ -210,15 +226,28 @@ export default function App() {
           setDependencyReleaseFilter('all');
           setSelectedStoryId(null);
         }}
-        onUpdateProject={(patch) => store.updateProject(store.activeProject.id, patch)}
+        onUpdateProject={(patch) => {
+          if (!store.activeProject) return;
+          store.updateProject(store.activeProject.id, patch);
+        }}
         onDeleteProject={(projectId) => {
+          const target = store.db.projects.find((p) => p.id === projectId);
           const res = store.deleteProject(projectId);
           if (res.ok) {
             setReleaseFilter('all');
             setDependencyReleaseFilter('all');
             setSelectedStoryId(null);
+            setToast({
+              message: target
+                ? `Deleted project ${target.key} — ${target.name}`
+                : 'Deleted active project',
+              tone: 'history',
+              actionLabel: 'Undo',
+              onAction: () => handleUndo(1),
+            });
           }
         }}
+        onDeleteAllProjects={handleDeleteAllActiveProjects}
         onOpenNewProject={() => setProjectModalOpen(true)}
         onSelectView={(view) => {
           if (view === 'dependencies') {
@@ -258,7 +287,10 @@ export default function App() {
             {/* Breadcrumb Trail */}
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
               <span className="text-slate-500 truncate max-w-[160px] sm:max-w-xs">
-                {activeView === 'portfolio' ? 'All Projects' : store.activeProject.name}
+                {activeView === 'portfolio'
+                  ? 'All Projects'
+                  : store.activeProject?.name ??
+                    (activeView === 'team' ? 'Workspace' : 'No Active Project')}
               </span>
               <span className="text-slate-300" aria-hidden="true">
                 /
@@ -291,20 +323,31 @@ export default function App() {
               }}
             />
 
-            <button
-              type="button"
-              onClick={() =>
-                handleOpenCreateStory(
-                  releaseFilter !== 'all' && releaseFilter !== 'unassigned'
-                    ? releaseFilter
-                    : null
-                )
-              }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-              New Story
-            </button>
+            {store.activeProject ? (
+              <button
+                type="button"
+                onClick={() =>
+                  handleOpenCreateStory(
+                    releaseFilter !== 'all' && releaseFilter !== 'unassigned'
+                      ? releaseFilter
+                      : null
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                New Requirement
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setProjectModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                <FolderPlus className="w-4 h-4" />
+                New Project
+              </button>
+            )}
 
             <button
               type="button"
@@ -358,127 +401,189 @@ export default function App() {
 
         {/* Main Viewport */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
-          {activeView === 'dashboard' && (
-            <DashboardView
-              store={store}
-              onOpenStory={(id) => setSelectedStoryId(id)}
-              onJumpToRelease={handleJumpToRelease}
-              onOpenDependencies={handleJumpToReleaseDependencies}
-              onOpenCreateStory={() => handleOpenCreateStory(null)}
-              onOpenNewRelease={() => handleOpenNewRelease(null)}
-            />
-          )}
+          {!store.activeProject && activeView !== 'portfolio' && activeView !== 'team' ? (
+            <section className="max-w-xl mx-auto mt-10 bg-white border border-slate-200 rounded-xl p-8 text-center">
+              <div className="mx-auto w-11 h-11 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+                <FolderPlus className="w-5 h-5" />
+              </div>
+              <h1 className="mt-4 font-display text-xl font-bold tracking-tight text-slate-900">
+                No active projects
+              </h1>
+              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                All projects have been deleted from this workspace. Create a new project to begin
+                tracking requirements, releases, and dependencies, or restore a previous state.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setProjectModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors whitespace-nowrap"
+                >
+                  <FolderPlus className="w-4 h-4" />
+                  Create Project
+                </button>
+                {store.canUndo && (
+                  <button
+                    type="button"
+                    onClick={() => handleUndo(1)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    <Undo2 className="w-3.5 h-3.5" />
+                    Undo Deletion
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    store.resetDatabase();
+                    setToast({
+                      message: 'Restored sample projects to workspace',
+                      tone: 'success',
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Restore Sample Projects
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveView('team')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg transition-colors whitespace-nowrap"
+                >
+                  <Database className="w-3.5 h-3.5" />
+                  Team &amp; Database
+                </button>
+              </div>
+            </section>
+          ) : (
+            <>
+              {activeView === 'dashboard' && (
+                <DashboardView
+                  store={store}
+                  onOpenStory={(id) => setSelectedStoryId(id)}
+                  onJumpToRelease={handleJumpToRelease}
+                  onOpenDependencies={handleJumpToReleaseDependencies}
+                  onOpenCreateStory={() => handleOpenCreateStory(null)}
+                  onOpenNewRelease={() => handleOpenNewRelease(null)}
+                />
+              )}
 
-          {activeView === 'portfolio' && (
-            <PortfolioView
-              store={store}
-              onSwitchProject={(projectId) => {
-                store.setActiveProject(projectId);
-                setReleaseFilter('all');
-                setDependencyReleaseFilter('all');
-                setSelectedStoryId(null);
-                setActiveView('dashboard');
-              }}
-              onOpenProjectStory={(projectId, storyId) => {
-                if (store.activeProject.id !== projectId) {
-                  store.setActiveProject(projectId);
-                  setReleaseFilter('all');
-                  setDependencyReleaseFilter('all');
-                }
-                setSelectedStoryId(storyId);
-              }}
-              onOpenProjectDependencies={(projectId, releaseId = 'all') => {
-                if (store.activeProject.id !== projectId) {
-                  store.setActiveProject(projectId);
-                  setReleaseFilter('all');
-                }
-                setDependencyReleaseFilter(releaseId);
-                setActiveView('dependencies');
-              }}
-            />
-          )}
+              {activeView === 'portfolio' && (
+                <PortfolioView
+                  store={store}
+                  onSwitchProject={(projectId) => {
+                    store.setActiveProject(projectId);
+                    setReleaseFilter('all');
+                    setDependencyReleaseFilter('all');
+                    setSelectedStoryId(null);
+                    setActiveView('dashboard');
+                  }}
+                  onOpenProjectStory={(projectId, storyId) => {
+                    if (store.activeProject?.id !== projectId) {
+                      store.setActiveProject(projectId);
+                      setReleaseFilter('all');
+                      setDependencyReleaseFilter('all');
+                    }
+                    setSelectedStoryId(storyId);
+                  }}
+                  onOpenProjectDependencies={(projectId, releaseId = 'all') => {
+                    if (store.activeProject?.id !== projectId) {
+                      store.setActiveProject(projectId);
+                      setReleaseFilter('all');
+                    }
+                    setDependencyReleaseFilter(releaseId);
+                    setActiveView('dependencies');
+                  }}
+                  onOpenNewProject={() => setProjectModalOpen(true)}
+                  onDeleteAllProjects={handleDeleteAllActiveProjects}
+                />
+              )}
 
-          {activeView === 'requirements' && (
-            <BacklogView
-              store={store}
-              releaseFilter={releaseFilter}
-              onChangeReleaseFilter={setReleaseFilter}
-              onOpenStory={(id) => setSelectedStoryId(id)}
-              onOpenCreateStory={() =>
-                handleOpenCreateStory(
-                  releaseFilter !== 'all' && releaseFilter !== 'unassigned'
-                    ? releaseFilter
-                    : null
-                )
-              }
-              onOpenDependencies={handleJumpToReleaseDependencies}
-              onOpenCsvImport={() => handleOpenCsvImport('stories')}
-            />
-          )}
+              {activeView === 'requirements' && (
+                <BacklogView
+                  store={store}
+                  releaseFilter={releaseFilter}
+                  onChangeReleaseFilter={setReleaseFilter}
+                  onOpenStory={(id) => setSelectedStoryId(id)}
+                  onOpenCreateStory={() =>
+                    handleOpenCreateStory(
+                      releaseFilter !== 'all' && releaseFilter !== 'unassigned'
+                        ? releaseFilter
+                        : null
+                    )
+                  }
+                  onOpenDependencies={handleJumpToReleaseDependencies}
+                  onOpenCsvImport={() => handleOpenCsvImport('stories')}
+                />
+              )}
 
-          {activeView === 'kanban' && (
-            <KanbanBoardView
-              store={store}
-              releaseFilter={releaseFilter}
-              onChangeReleaseFilter={setReleaseFilter}
-              onOpenStory={(id) => setSelectedStoryId(id)}
-              onOpenCreateStory={(relId) => handleOpenCreateStory(relId ?? null)}
-            />
-          )}
+              {activeView === 'kanban' && (
+                <KanbanBoardView
+                  store={store}
+                  releaseFilter={releaseFilter}
+                  onChangeReleaseFilter={setReleaseFilter}
+                  onOpenStory={(id) => setSelectedStoryId(id)}
+                  onOpenCreateStory={(relId) => handleOpenCreateStory(relId ?? null)}
+                />
+              )}
 
-          {activeView === 'dependencies' && (
-            <DependenciesView
-              store={store}
-              initialReleaseFilter={dependencyReleaseFilter}
-              onOpenStory={(id) => setSelectedStoryId(id)}
-              onOpenCsvImport={() => handleOpenCsvImport('dependencies')}
-            />
-          )}
+              {activeView === 'dependencies' && (
+                <DependenciesView
+                  store={store}
+                  initialReleaseFilter={dependencyReleaseFilter}
+                  onOpenStory={(id) => setSelectedStoryId(id)}
+                  onOpenCsvImport={() => handleOpenCsvImport('dependencies')}
+                />
+              )}
 
-          {activeView === 'releases' && (
-            <ReleasePlannerView
-              store={store}
-              onOpenStory={(id) => setSelectedStoryId(id)}
-              onOpenNewRelease={() => handleOpenNewRelease(null)}
-              onOpenCalendar={() => setActiveView('calendar')}
-              onEditRelease={handleEditRelease}
-              onCreateStoryInRelease={(relId) => handleOpenCreateStory(relId)}
-              onOpenReleaseDependencies={handleJumpToReleaseDependencies}
-            />
-          )}
+              {activeView === 'releases' && (
+                <ReleasePlannerView
+                  store={store}
+                  onOpenStory={(id) => setSelectedStoryId(id)}
+                  onOpenNewRelease={() => handleOpenNewRelease(null)}
+                  onOpenCalendar={() => setActiveView('calendar')}
+                  onEditRelease={handleEditRelease}
+                  onCreateStoryInRelease={(relId) => handleOpenCreateStory(relId)}
+                  onOpenReleaseDependencies={handleJumpToReleaseDependencies}
+                />
+              )}
 
-          {activeView === 'calendar' && (
-            <ReleaseCalendarView
-              store={store}
-              onOpenStory={(id) => setSelectedStoryId(id)}
-              onJumpToRelease={handleJumpToRelease}
-              onOpenReleaseDependencies={handleJumpToReleaseDependencies}
-              onEditRelease={handleEditRelease}
-              onCreateReleaseOnDate={(isoDate) => handleOpenNewRelease(isoDate)}
-            />
-          )}
+              {activeView === 'calendar' && (
+                <ReleaseCalendarView
+                  store={store}
+                  onOpenStory={(id) => setSelectedStoryId(id)}
+                  onJumpToRelease={handleJumpToRelease}
+                  onOpenReleaseDependencies={handleJumpToReleaseDependencies}
+                  onEditRelease={handleEditRelease}
+                  onCreateReleaseOnDate={(isoDate) => handleOpenNewRelease(isoDate)}
+                />
+              )}
 
-          {activeView === 'timeline' && (
-            <ReleaseTimelineView
-              store={store}
-              onOpenStory={(id) => setSelectedStoryId(id)}
-              onEditRelease={handleEditRelease}
-              onOpenNewRelease={() => handleOpenNewRelease(null)}
-              onOpenPlanner={() => setActiveView('releases')}
-              onOpenReleaseDependencies={handleJumpToReleaseDependencies}
-            />
-          )}
+              {activeView === 'timeline' && (
+                <ReleaseTimelineView
+                  store={store}
+                  onOpenStory={(id) => setSelectedStoryId(id)}
+                  onEditRelease={handleEditRelease}
+                  onOpenNewRelease={() => handleOpenNewRelease(null)}
+                  onOpenPlanner={() => setActiveView('releases')}
+                  onOpenReleaseDependencies={handleJumpToReleaseDependencies}
+                />
+              )}
 
-          {activeView === 'team' && (
-            <TeamAndDataView
-              store={store}
-              onProjectDeleted={() => {
-                setReleaseFilter('all');
-                setDependencyReleaseFilter('all');
-                setSelectedStoryId(null);
-              }}
-              onOpenCsvImport={handleOpenCsvImport}
-            />
+              {activeView === 'team' && (
+                <TeamAndDataView
+                  store={store}
+                  onProjectDeleted={() => {
+                    setReleaseFilter('all');
+                    setDependencyReleaseFilter('all');
+                    setSelectedStoryId(null);
+                  }}
+                  onOpenNewProject={() => setProjectModalOpen(true)}
+                  onOpenCsvImport={handleOpenCsvImport}
+                />
+              )}
+            </>
           )}
         </main>
       </div>
@@ -504,6 +609,7 @@ export default function App() {
         defaultReleaseId={createStoryReleaseId}
         onClose={() => setCreateStoryOpen(false)}
         onSubmit={(input) => {
+          if (!store.activeProject) return;
           const created = store.createStory(store.activeProject.id, input);
           if (created) {
             setSelectedStoryId(created.id);
@@ -519,7 +625,7 @@ export default function App() {
         onSubmit={(input) => {
           if (editingRelease) {
             store.updateRelease(editingRelease.id, input);
-          } else {
+          } else if (store.activeProject) {
             store.createRelease(store.activeProject.id, input);
           }
         }}

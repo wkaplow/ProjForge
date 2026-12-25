@@ -7,6 +7,7 @@ import {
   RELEASE_STATUS_META,
   Release,
   ReleaseStatus,
+  RequirementItemType,
   STORY_STATUS_META,
   StoryStatus,
   TeamMember,
@@ -19,7 +20,7 @@ export interface DomainOption {
   seq: number;
 }
 
-// --- Create User Story Modal ---
+// --- Create User Story / Requirement Modal ---
 export function CreateStoryModal({
   open,
   releases,
@@ -28,6 +29,7 @@ export function CreateStoryModal({
   defaultAssigneeId,
   defaultReleaseId,
   defaultDomain,
+  defaultItemType = 'story',
   onClose,
   onSubmit,
 }: {
@@ -38,13 +40,18 @@ export function CreateStoryModal({
   defaultAssigneeId: string;
   defaultReleaseId: string | null;
   defaultDomain?: string;
+  defaultItemType?: RequirementItemType;
   onClose: () => void;
   onSubmit: (input: CreateStoryInput) => void;
 }) {
+  const [itemType, setItemType] = useState<RequirementItemType>(defaultItemType);
   const [title, setTitle] = useState('');
   const [asA, setAsA] = useState('');
   const [iWant, setIWant] = useState('');
   const [soThat, setSoThat] = useState('');
+  const [givenPreconditions, setGivenPreconditions] = useState('');
+  const [whenTrigger, setWhenTrigger] = useState('');
+  const [thenOutcome, setThenOutcome] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<StoryStatus>('backlog');
   const [priority, setPriority] = useState<PriorityLevel>('medium');
@@ -61,10 +68,14 @@ export function CreateStoryModal({
 
   useEffect(() => {
     if (open && !wasOpenRef.current) {
+      setItemType(defaultItemType);
       setTitle('');
       setAsA('');
       setIWant('');
       setSoThat('');
+      setGivenPreconditions('');
+      setWhenTrigger('');
+      setThenOutcome('');
       setDescription('');
       setStatus('backlog');
       setPriority('medium');
@@ -87,10 +98,11 @@ export function CreateStoryModal({
       setTasks(['']);
     }
     wasOpenRef.current = open;
-  }, [open, defaultAssigneeId, defaultReleaseId, defaultDomain, existingDomains]);
+  }, [open, defaultAssigneeId, defaultReleaseId, defaultDomain, defaultItemType, existingDomains]);
 
   if (!open) return null;
 
+  const isRequirement = itemType === 'requirement';
   const isCreatingNewDomain = domainSelection === NEW_DOMAIN_SENTINEL;
   const resolvedDomain = isCreatingNewDomain
     ? customDomain.trim() || 'Core'
@@ -107,10 +119,14 @@ export function CreateStoryModal({
     if (!title.trim()) return;
     if (isCreatingNewDomain && !customDomain.trim()) return;
     onSubmit({
+      itemType,
       title,
-      asA,
-      iWant,
-      soThat,
+      asA: isRequirement ? '' : asA,
+      iWant: isRequirement ? '' : iWant,
+      soThat: isRequirement ? '' : soThat,
+      givenPreconditions: isRequirement ? givenPreconditions : '',
+      whenTrigger: isRequirement ? whenTrigger : '',
+      thenOutcome: isRequirement ? thenOutcome : '',
       description,
       status,
       priority,
@@ -130,12 +146,12 @@ export function CreateStoryModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Create User Story"
+        aria-label={isRequirement ? 'Create Requirement' : 'Create User Story'}
         className="relative z-10 w-full max-w-2xl max-h-[90vh] bg-white border border-slate-200 rounded-xl shadow-xl flex flex-col overflow-hidden"
       >
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
           <h2 className="font-display text-base font-bold text-slate-900">
-            New User Story
+            {isRequirement ? 'New Requirement' : 'New User Story'}
           </h2>
           <button
             type="button"
@@ -148,17 +164,59 @@ export function CreateStoryModal({
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+          {/* Capture Type Selector */}
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              Story Title
+            <span className="block text-xs font-medium text-slate-700 mb-1.5">
+              Capture Type
+            </span>
+            <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 border border-slate-200 rounded-lg">
+              <button
+                type="button"
+                onClick={() => setItemType('story')}
+                className={`px-3 py-2 text-left rounded-md transition-colors ${
+                  !isRequirement
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <div className="text-xs font-semibold">User Story</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  As a · I want · So that
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setItemType('requirement')}
+                className={`px-3 py-2 text-left rounded-md transition-colors ${
+                  isRequirement
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <div className="text-xs font-semibold">Requirement</div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  Given · When · Then
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="create-item-title" className="block text-xs font-medium text-slate-700 mb-1">
+              {isRequirement ? 'Title' : 'Story Title'}
             </label>
             <input
+              id="create-item-title"
               type="text"
               required
               autoFocus
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Role-based invoice approval thresholds"
+              placeholder={
+                isRequirement
+                  ? 'e.g., Enforce dual-approval threshold on wire transfers over $50,000'
+                  : 'e.g., Role-based invoice approval thresholds'
+              }
               className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
             />
           </div>
@@ -307,39 +365,102 @@ export function CreateStoryModal({
             )}
           </div>
 
-          <div className="space-y-2.5 pt-2 border-t border-slate-100">
-            <p className="text-xs font-semibold text-slate-700">User Story Format</p>
-            <div className="grid grid-cols-1 gap-2">
-              <input
-                type="text"
-                value={asA}
-                onChange={(e) => setAsA(e.target.value)}
-                placeholder="As a [user role]..."
-                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg"
-              />
-              <input
-                type="text"
-                value={iWant}
-                onChange={(e) => setIWant(e.target.value)}
-                placeholder="I want [capability]..."
-                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg"
-              />
-              <input
-                type="text"
-                value={soThat}
-                onChange={(e) => setSoThat(e.target.value)}
-                placeholder="So that [measurable outcome]..."
+          {isRequirement ? (
+            <div className="space-y-3 pt-2 border-t border-slate-100">
+              <p className="text-xs font-semibold text-slate-700">Requirement Specification</p>
+              <div className="space-y-2.5">
+                <div>
+                  <label
+                    htmlFor="create-req-given"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Given (Preconditions)
+                  </label>
+                  <textarea
+                    id="create-req-given"
+                    rows={2}
+                    value={givenPreconditions}
+                    onChange={(e) => setGivenPreconditions(e.target.value)}
+                    placeholder="Describe the initial state, user permissions, or preconditions..."
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="create-req-when"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    When (Action / Trigger)
+                  </label>
+                  <textarea
+                    id="create-req-when"
+                    rows={2}
+                    value={whenTrigger}
+                    onChange={(e) => setWhenTrigger(e.target.value)}
+                    placeholder="Describe the user action, system event, or API trigger..."
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="create-req-then"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    Then (Expected Outcome)
+                  </label>
+                  <textarea
+                    id="create-req-then"
+                    rows={2}
+                    value={thenOutcome}
+                    onChange={(e) => setThenOutcome(e.target.value)}
+                    placeholder="Describe the verifiable system behavior, output, or state change..."
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                  />
+                </div>
+              </div>
+              <textarea
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Optional technical context or constraints..."
                 className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg"
               />
             </div>
-            <textarea
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Optional technical context or constraints..."
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg"
-            />
-          </div>
+          ) : (
+            <div className="space-y-2.5 pt-2 border-t border-slate-100">
+              <p className="text-xs font-semibold text-slate-700">User Story Format</p>
+              <div className="grid grid-cols-1 gap-2">
+                <input
+                  type="text"
+                  value={asA}
+                  onChange={(e) => setAsA(e.target.value)}
+                  placeholder="As a [user role]..."
+                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg"
+                />
+                <input
+                  type="text"
+                  value={iWant}
+                  onChange={(e) => setIWant(e.target.value)}
+                  placeholder="I want [capability]..."
+                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg"
+                />
+                <input
+                  type="text"
+                  value={soThat}
+                  onChange={(e) => setSoThat(e.target.value)}
+                  placeholder="So that [measurable outcome]..."
+                  className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg"
+                />
+              </div>
+              <textarea
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Optional technical context or constraints..."
+                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg"
+              />
+            </div>
+          )}
 
           {/* Initial Acceptance Criteria */}
           <div className="space-y-2 pt-2 border-t border-slate-100">
@@ -427,7 +548,7 @@ export function CreateStoryModal({
               type="submit"
               className="px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
             >
-              Create Story
+              {isRequirement ? 'Create Requirement' : 'Create Story'}
             </button>
           </div>
         </form>

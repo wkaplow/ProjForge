@@ -4,6 +4,8 @@ import {
   ChevronDown,
   ChevronRight,
   FolderKanban,
+  FolderPlus,
+  Trash2,
   Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -23,6 +25,8 @@ interface PortfolioViewProps {
   onSwitchProject: (projectId: string) => void;
   onOpenProjectStory: (projectId: string, storyId: string) => void;
   onOpenProjectDependencies: (projectId: string, releaseId?: string) => void;
+  onOpenNewProject?: () => void;
+  onDeleteAllProjects?: () => void;
 }
 
 const PROJECT_COLORS = [
@@ -54,10 +58,13 @@ export function PortfolioView({
   onSwitchProject,
   onOpenProjectStory,
   onOpenProjectDependencies,
+  onOpenNewProject,
+  onDeleteAllProjects,
 }: PortfolioViewProps) {
   const [workloadProjectFilter, setWorkloadProjectFilter] = useState<string>('all');
   const [includeDone, setIncludeDone] = useState(false);
   const [expandedMembers, setExpandedMembers] = useState<Record<string, boolean>>({});
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
 
   const projectColorById = useMemo(() => {
     const map = new Map<string, string>();
@@ -281,8 +288,46 @@ export function PortfolioView({
             Cross-project health, upcoming release milestones, and team allocation measured by story points and active story count.
           </p>
         </div>
-        <div className="text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
-          {portfolioStats.projectCount} projects · {store.db.teamMembers.length} team members
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
+            {portfolioStats.projectCount} {portfolioStats.projectCount === 1 ? 'project' : 'projects'} ·{' '}
+            {store.db.teamMembers.length} team members
+          </div>
+          {onDeleteAllProjects && portfolioStats.projectCount > 0 && (
+            confirmDeleteAll ? (
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-medium text-red-700">
+                  Delete all {portfolioStats.projectCount}?
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDeleteAllProjects();
+                    setConfirmDeleteAll(false);
+                  }}
+                  className="px-2.5 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg whitespace-nowrap"
+                >
+                  Confirm Delete All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteAll(false)}
+                  className="px-2 py-1.5 text-xs text-slate-600 hover:text-slate-900"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteAll(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-lg transition-colors whitespace-nowrap"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete All Projects
+              </button>
+            )
+          )}
         </div>
       </div>
 
@@ -601,9 +646,31 @@ export function PortfolioView({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 text-xs">
-              {projectHealth.map((item) => {
-                const isActive = item.project.id === store.activeProject.id;
-                return (
+              {projectHealth.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-10 px-5 text-center">
+                    <p className="text-sm font-medium text-slate-900">
+                      No active projects in this workspace
+                    </p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Create a new project to start tracking releases, stories, and team workload.
+                    </p>
+                    {onOpenNewProject && (
+                      <button
+                        type="button"
+                        onClick={onOpenNewProject}
+                        className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg whitespace-nowrap"
+                      >
+                        <FolderPlus className="w-3.5 h-3.5" />
+                        Create Project
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ) : (
+                projectHealth.map((item) => {
+                  const isActive = item.project.id === store.activeProject?.id;
+                  return (
                   <tr key={item.project.id} className="hover:bg-slate-50/70">
                     <td className="py-3.5 px-5">
                       <div className="flex items-start gap-2.5">
@@ -711,7 +778,7 @@ export function PortfolioView({
                     </td>
                   </tr>
                 );
-              })}
+              }))}
             </tbody>
           </table>
         </div>

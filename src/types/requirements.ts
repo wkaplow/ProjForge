@@ -2,6 +2,8 @@ export type ReleaseStatus = 'planned' | 'active' | 'at_risk' | 'shipped';
 
 export type StoryStatus = 'backlog' | 'ready' | 'in_progress' | 'in_review' | 'done';
 
+export type RequirementItemType = 'story' | 'requirement';
+
 export type PriorityLevel = 'critical' | 'high' | 'medium' | 'low';
 
 export type TaskStatus = 'todo' | 'in_progress' | 'blocked' | 'done';
@@ -119,10 +121,14 @@ export interface UserStory {
   id: string;
   projectId: string;
   code: string;
+  itemType?: RequirementItemType;
   title: string;
   asA: string;
   iWant: string;
   soThat: string;
+  givenPreconditions?: string;
+  whenTrigger?: string;
+  thenOutcome?: string;
   description: string;
   status: StoryStatus;
   priority: PriorityLevel;
@@ -158,7 +164,7 @@ export interface DependencyItem {
 
 export interface WorkspaceDB {
   schemaVersion: number;
-  activeProjectId: string;
+  activeProjectId: string | null;
   activeMemberId: string;
   lastSavedAt: string;
   projects: Project[];
@@ -181,6 +187,20 @@ export const STORY_STATUS_META: Record<
   in_review: { label: 'In Review', textClass: 'text-amber-700', barColor: '#D97706' },
   done: { label: 'Done', textClass: 'text-emerald-700', barColor: '#16A34A' },
 };
+
+export const REQUIREMENT_ITEM_TYPE_META: Record<
+  RequirementItemType,
+  { label: string; fullLabel: string; textClass: string }
+> = {
+  story: { label: 'Story', fullLabel: 'User Story', textClass: 'text-slate-600' },
+  requirement: { label: 'Requirement', fullLabel: 'Requirement', textClass: 'text-brand-700' },
+};
+
+export function getRequirementItemType(
+  story: Pick<UserStory, 'itemType'>
+): RequirementItemType {
+  return story.itemType === 'requirement' ? 'requirement' : 'story';
+}
 
 export const PRIORITY_META: Record<
   PriorityLevel,

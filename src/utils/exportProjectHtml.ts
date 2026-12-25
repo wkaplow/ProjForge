@@ -5,11 +5,13 @@ import {
   PRIORITY_META,
   Project,
   RELEASE_STATUS_META,
+  REQUIREMENT_ITEM_TYPE_META,
   Release,
   STORY_STATUS_META,
   TASK_STATUS_META,
   TeamMember,
   UserStory,
+  getRequirementItemType,
 } from '../types/requirements';
 import { buildProjectDomainHierarchy } from './domainHierarchy';
 
@@ -123,9 +125,12 @@ export function generateProjectHtmlReport(
       })
       .map((s) => {
         const hier = domainHierarchy.byStoryId.get(s.id);
+        const itemType = getRequirementItemType(s);
         return {
         id: s.id,
         code: s.code,
+        itemType,
+        itemTypeLabel: REQUIREMENT_ITEM_TYPE_META[itemType].label,
         domainSeq: hier?.domainSeq ?? 1,
         reqSeq: hier?.reqSeq ?? 1,
         hierarchicalNumber: hier?.hierarchicalNumber ?? '1.1',
@@ -133,6 +138,9 @@ export function generateProjectHtmlReport(
         asA: s.asA,
         iWant: s.iWant,
         soThat: s.soThat,
+        givenPreconditions: s.givenPreconditions ?? '',
+        whenTrigger: s.whenTrigger ?? '',
+        thenOutcome: s.thenOutcome ?? '',
         description: s.description,
         status: s.status,
         statusLabel: STORY_STATUS_META[s.status].label,
@@ -1447,7 +1455,7 @@ export function generateProjectHtmlReport(
           if (state.owner !== 'all' && s.assigneeId !== state.owner) return false;
           if (q) {
             const hay = [
-              s.hierarchicalNumber || '', String(s.domainSeq || ''), s.code, s.title, s.domain, s.asA, s.iWant, s.soThat, s.description,
+              s.hierarchicalNumber || '', String(s.domainSeq || ''), s.code, s.itemTypeLabel || '', s.title, s.domain, s.asA, s.iWant, s.soThat, s.givenPreconditions || '', s.whenTrigger || '', s.thenOutcome || '', s.description,
               ...s.acceptanceCriteria.map(c => c.text),
               ...s.tasks.map(t => t.title + ' ' + t.subtasks.map(sub => sub.title).join(' '))
             ].join(' ').toLowerCase();
@@ -1526,6 +1534,7 @@ export function generateProjectHtmlReport(
           const titleWrap = el('div', { style: 'min-width:0;' });
           titleWrap.appendChild(el('div', { class: 'story-title' }, story.title));
           const submeta = [
+            story.itemType === 'requirement' ? 'Requirement' : 'Story',
             doneTasks + '/' + story.tasks.length + ' tasks',
             totalSub > 0 ? doneSub + '/' + totalSub + ' subtasks' : null,
             verifiedAc + '/' + story.acceptanceCriteria.length + ' criteria verified',
@@ -1542,7 +1551,22 @@ export function generateProjectHtmlReport(
 
           if (isOpen) {
             const detail = el('div', { class: 'story-detail' });
-            if (story.asA || story.iWant || story.soThat) {
+            if (story.itemType === 'requirement') {
+              if (story.givenPreconditions || story.whenTrigger || story.thenOutcome) {
+                const gwt = el('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px;' });
+                [
+                  ['Given (Preconditions)', story.givenPreconditions || '—'],
+                  ['When (Action / Trigger)', story.whenTrigger || '—'],
+                  ['Then (Expected Outcome)', story.thenOutcome || '—'],
+                ].forEach(([lbl, val]) => {
+                  const box = el('div', { style: 'background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:12px;' });
+                  box.appendChild(el('div', { style: 'font-weight:600;color:#334155;margin-bottom:3px;' }, lbl));
+                  box.appendChild(el('div', { style: 'color:#475569;line-height:1.45;' }, val));
+                  gwt.appendChild(box);
+                });
+                detail.appendChild(gwt);
+              }
+            } else if (story.asA || story.iWant || story.soThat) {
               const p = el('p', { class: 'narrative' });
               p.appendChild(el('strong', null, 'As a '));
               p.appendChild(document.createTextNode((story.asA || 'user') + ', '));

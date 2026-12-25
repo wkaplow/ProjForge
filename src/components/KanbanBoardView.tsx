@@ -37,11 +37,13 @@ import {
   DependencyItem,
   PRIORITY_META,
   PriorityLevel,
+  REQUIREMENT_ITEM_TYPE_META,
   Release,
   STORY_STATUS_META,
   StoryStatus,
   TeamMember,
   UserStory,
+  getRequirementItemType,
 } from '../types/requirements';
 import { Avatar } from './Avatar';
 
@@ -78,6 +80,8 @@ function KanbanCardContent({
   onChangeStatus,
   isOverlay = false,
 }: CardContentProps) {
+  const itemType = getRequirementItemType(story);
+  const typeMeta = REQUIREMENT_ITEM_TYPE_META[itemType];
   const priorityMeta = PRIORITY_META[story.priority];
   const blockedDeps = linkedDeps.filter((d) => d.status === 'blocked');
   const atRiskDeps = linkedDeps.filter((d) => d.status === 'at_risk');
@@ -145,6 +149,12 @@ function KanbanCardContent({
 
       {/* Quiet Metadata Strip */}
       <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
+        <span
+          className={`${itemType === 'requirement' ? 'font-semibold' : 'font-medium'} ${typeMeta.textClass}`}
+        >
+          {typeMeta.label}
+        </span>
+        <span aria-hidden="true">·</span>
         {release ? (
           <span className="font-mono text-slate-700">{release.version}</span>
         ) : (

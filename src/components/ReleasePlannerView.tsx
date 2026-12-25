@@ -31,10 +31,12 @@ import {
   DependencyItem,
   PRIORITY_META,
   RELEASE_STATUS_META,
+  REQUIREMENT_ITEM_TYPE_META,
   Release,
   STORY_STATUS_META,
   TeamMember,
   UserStory,
+  getRequirementItemType,
 } from '../types/requirements';
 import { Avatar } from './Avatar';
 
@@ -64,6 +66,9 @@ function StoryCardContent({
   member: TeamMember | undefined;
   isOverlay?: boolean;
 }) {
+  const itemType = getRequirementItemType(story);
+  const typeMeta = REQUIREMENT_ITEM_TYPE_META[itemType];
+  const isRequirement = itemType === 'requirement';
   const priorityMeta = PRIORITY_META[story.priority];
   const statusMeta = STORY_STATUS_META[story.status];
   const verifiedAc = story.acceptanceCriteria.filter((c) => c.verified).length;
@@ -84,12 +89,24 @@ function StoryCardContent({
             className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-500 shrink-0 -ml-1"
             aria-hidden="true"
           />
-          <span className="font-mono font-semibold text-slate-600">{story.code}</span>
+          <span className="font-mono font-semibold text-slate-600 whitespace-nowrap">
+            {story.code}
+          </span>
           <span className="text-slate-300" aria-hidden="true">
             ·
           </span>
-          <span className={`font-medium ${priorityMeta.textClass}`}>
-            {priorityMeta.shortLabel} {priorityMeta.label}
+          <span
+            className={`whitespace-nowrap ${
+              isRequirement ? 'font-semibold' : 'font-medium'
+            } ${typeMeta.textClass}`}
+          >
+            {typeMeta.label}
+          </span>
+          <span className="text-slate-300" aria-hidden="true">
+            ·
+          </span>
+          <span className={`font-medium whitespace-nowrap ${priorityMeta.textClass}`}>
+            {priorityMeta.shortLabel}
           </span>
         </div>
         <span className="font-mono tabular-nums text-slate-500 shrink-0">

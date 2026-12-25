@@ -474,7 +474,7 @@ export function ReleaseCalendarView({
     ) {
       setSelectedReleaseId(store.projectReleases[0]?.id ?? null);
     }
-  }, [store.activeProject.id, store.projectReleases, selectedReleaseId]);
+  }, [store.activeProject?.id, store.projectReleases, selectedReleaseId]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
@@ -738,15 +738,16 @@ export function ReleaseCalendarView({
 
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              if (!store.activeProject) return;
               downloadProjectHtmlReport(
                 store.activeProject,
                 store.projectReleases,
                 store.projectStories,
                 store.db.teamMembers,
                 { dependencies: store.projectDependencies }
-              )
-            }
+              );
+            }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5 text-slate-500" />

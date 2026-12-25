@@ -231,7 +231,7 @@ export function DashboardView({
           <p className="mt-1 text-sm text-slate-600">
             {selectedReleaseObj
               ? `${selectedReleaseObj.version} · ${selectedReleaseObj.name} — Target ${selectedReleaseObj.targetDate}`
-              : `Delivery health, release readiness, and requirement verification across ${store.activeProject.name}.`}
+              : `Delivery health, release readiness, and requirement verification across ${store.activeProject?.name ?? 'your workspace'}.`}
           </p>
         </div>
 
@@ -255,15 +255,16 @@ export function DashboardView({
           </select>
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              if (!store.activeProject) return;
               downloadProjectHtmlReport(
                 store.activeProject,
                 store.projectReleases,
                 store.projectStories,
                 store.db.teamMembers,
                 { scopeReleaseId, dependencies: store.projectDependencies }
-              )
-            }
+              );
+            }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5 text-slate-500" />

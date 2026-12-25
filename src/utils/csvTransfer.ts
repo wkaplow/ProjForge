@@ -7,11 +7,14 @@ import {
   PRIORITY_META,
   PriorityLevel,
   Project,
+  REQUIREMENT_ITEM_TYPE_META,
   Release,
+  RequirementItemType,
   STORY_STATUS_META,
   StoryStatus,
   TeamMember,
   UserStory,
+  getRequirementItemType,
 } from '../types/requirements';
 import { buildProjectDomainHierarchy, StoryHierarchyNumber } from './domainHierarchy';
 
@@ -20,6 +23,7 @@ export interface CsvStoryImportRow {
   rawCode: string;
   matchedStoryId: string | null;
   matchedStoryCode: string | null;
+  itemType: RequirementItemType;
   title: string;
   status: StoryStatus;
   priority: PriorityLevel;
@@ -32,6 +36,9 @@ export interface CsvStoryImportRow {
   asA: string;
   iWant: string;
   soThat: string;
+  givenPreconditions: string;
+  whenTrigger: string;
+  thenOutcome: string;
   description: string;
   acceptanceCriteria: string[];
   warnings: string[];
@@ -178,6 +185,7 @@ export function exportStoriesCsv(
     'Domain',
     'Req Number',
     'Code',
+    'Type',
     'Title',
     'Status',
     'Priority',
@@ -187,6 +195,9 @@ export function exportStoriesCsv(
     'As A',
     'I Want',
     'So That',
+    'Given (Preconditions)',
+    'When (Action / Trigger)',
+    'Then (Expected Outcome)',
     'Description',
     'Acceptance Criteria',
     'Linked Dependencies',
@@ -196,6 +207,7 @@ export function exportStoriesCsv(
     const rel = story.releaseId ? releaseById.get(story.releaseId) : null;
     const member = story.assigneeId ? memberById.get(story.assigneeId) : null;
     const hier = hierarchyMap.get(story.id);
+    const itemType = getRequirementItemType(story);
     const linkedDeps = dependencies
       .filter((d) => d.linkedStoryIds.includes(story.id))
       .map((d) => d.code)
@@ -206,6 +218,7 @@ export function exportStoriesCsv(
       hier ? hier.domain : story.domain,
       hier ? hier.hierarchicalNumber : '',
       story.code,
+      REQUIREMENT_ITEM_TYPE_META[itemType].label,
       story.title,
       STORY_STATUS_META[story.status].label,
       PRIORITY_META[story.priority].label,
@@ -215,6 +228,9 @@ export function exportStoriesCsv(
       story.asA,
       story.iWant,
       story.soThat,
+      story.givenPreconditions ?? '',
+      story.whenTrigger ?? '',
+      story.thenOutcome ?? '',
       story.description,
       story.acceptanceCriteria.map((c) => c.text).join(' | '),
       linkedDeps,
@@ -250,6 +266,7 @@ export function downloadStoriesCsvTemplate(project: Project, releases: Release[]
   const sampleRelease = releases[0]?.version ?? 'v1.0';
   const headers = [
     'Code',
+    'Type',
     'Title',
     'Status',
     'Priority',
@@ -260,12 +277,16 @@ export function downloadStoriesCsvTemplate(project: Project, releases: Release[]
     'As A',
     'I Want',
     'So That',
+    'Given (Preconditions)',
+    'When (Action / Trigger)',
+    'Then (Expected Outcome)',
     'Description',
     'Acceptance Criteria',
   ];
   const sampleRows = [
     [
       '',
+      'Story',
       'Add keyboard shortcut help overlay',
       'Backlog',
       'Medium',
@@ -276,8 +297,30 @@ export function downloadStoriesCsvTemplate(project: Project, releases: Release[]
       'product manager',
       'to view available keyboard shortcuts quickly',
       'I can triage stories without leaving the keyboard',
+      '',
+      '',
+      '',
       'Trigger with ? key outside text inputs.',
       'Pressing ? opens shortcut reference | Pressing Escape closes overlay',
+    ],
+    [
+      '',
+      'Requirement',
+      'Enforce session idle timeout after 30 minutes',
+      'Backlog',
+      'High',
+      5,
+      sampleRelease,
+      '',
+      'Security',
+      '',
+      '',
+      '',
+      'An authenticated user session has no recorded activity for 30 consecutive minutes',
+      'The user submits a request or interacts with the workspace',
+      'The system invalidates the session token and prompts for re-authentication',
+      'Applies to all standard and admin roles.',
+      'Expired token returns HTTP 401 | Re-authentication restores previous route',
     ],
   ];
   const filename = `projforge-${slugify(project.key)}-stories-template.csv`;
@@ -398,6 +441,24 @@ function pickCell(record: Record<string, string>, aliases: string[]): string {
     }
   }
   return '';
+}
+
+function normalizeRequirementItemType(
+  raw: string,
+  hasGivenWhenThen: boolean
+): { value: RequirementItemType; warning?: string } {
+  const key = raw.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (!key) return { value: hasGivenWhenThen ? 'requirement' : 'story' };
+  if (key === 'requirement' || key === 'req' || key === 'functional_requirement' || key === 'spec') {
+    return { value: 'requirement' };
+  }
+  if (key === 'story' || key === 'user_story' || key === 'userstory') {
+    return { value: 'story' };
+  }
+  return {
+    value: hasGivenWhenThen ? 'requirement' : 'story',
+    warning: `Unknown type "${raw}", defaulted to ${hasGivenWhenThen ? 'Requirement' : 'Story'}`,
+  };
 }
 
 function normalizeStoryStatus(raw: string): { value: StoryStatus; warning?: string } {
@@ -599,11 +660,40 @@ export function parseStoriesCsvPreview(
           .filter(Boolean)
       : [];
 
+    const givenPreconditions = pickCell(record, [
+      'givenpreconditions',
+      'given',
+      'preconditions',
+      'precondition',
+    ]);
+    const whenTrigger = pickCell(record, [
+      'whenactiontrigger',
+      'whentrigger',
+      'when',
+      'actiontrigger',
+      'trigger',
+    ]);
+    const thenOutcome = pickCell(record, [
+      'thenexpectedoutcome',
+      'thenoutcome',
+      'then',
+      'expectedoutcome',
+      'outcome',
+    ]);
+
+    const hasGwt = Boolean(givenPreconditions || whenTrigger || thenOutcome);
+    const typeRes = normalizeRequirementItemType(
+      pickCell(record, ['type', 'itemtype', 'requirementtype', 'kind']),
+      hasGwt
+    );
+    if (typeRes.warning) warnings.push(typeRes.warning);
+
     return {
       rowNumber: idx + 2,
       rawCode,
       matchedStoryId: matched?.id ?? null,
       matchedStoryCode: matched?.code ?? null,
+      itemType: typeRes.value,
       title,
       status: statusRes.value,
       priority: prioRes.value,
@@ -616,6 +706,9 @@ export function parseStoriesCsvPreview(
       asA: pickCell(record, ['asa', 'persona', 'role']),
       iWant: pickCell(record, ['iwant', 'capability', 'need']),
       soThat: pickCell(record, ['sothat', 'value', 'benefit']),
+      givenPreconditions,
+      whenTrigger,
+      thenOutcome,
       description: pickCell(record, ['description', 'notes', 'spec', 'details']),
       acceptanceCriteria,
       warnings,

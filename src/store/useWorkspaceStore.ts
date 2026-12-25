@@ -10,8 +10,10 @@ import {
   DependencyType,
   PriorityLevel,
   Project,
+  REQUIREMENT_ITEM_TYPE_META,
   Release,
   ReleaseStatus,
+  RequirementItemType,
   STORY_STATUS_META,
   StoryStatus,
   Subtask,
@@ -20,6 +22,7 @@ import {
   TeamMember,
   UserStory,
   WorkspaceDB,
+  getRequirementItemType,
 } from '../types/requirements';
 import { CsvDependencyImportRow, CsvStoryImportRow } from '../utils/csvTransfer';
 import { buildProjectDomainHierarchy } from '../utils/domainHierarchy';
@@ -189,6 +192,20 @@ function hydrateDatabase(parsed: WorkspaceDB | null | undefined): WorkspaceDB {
     ? parsed.auditLog.slice(0, MAX_AUDIT_ENTRIES)
     : [];
 
+  const resolvedActiveProjectId = hydratedProjects.some(
+    (p) => p.id === parsed.activeProjectId
+  )
+    ? parsed.activeProjectId
+    : hydratedProjects[0]?.id ?? null;
+
+  const hydratedStories: UserStory[] = parsed.stories.map((s) => ({
+    ...s,
+    itemType: getRequirementItemType(s),
+    givenPreconditions: s.givenPreconditions ?? '',
+    whenTrigger: s.whenTrigger ?? '',
+    thenOutcome: s.thenOutcome ?? '',
+  }));
+
   // Seamlessly hydrate dependencies for workspaces created prior to schema v2
   if (!Array.isArray(parsed.dependencies)) {
     const seedDeps = createSeedDependencies().filter((dep) =>
@@ -197,7 +214,9 @@ function hydrateDatabase(parsed: WorkspaceDB | null | undefined): WorkspaceDB {
     return {
       ...parsed,
       schemaVersion: 2,
+      activeProjectId: resolvedActiveProjectId,
       projects: hydratedProjects,
+      stories: hydratedStories,
       dependencies: seedDeps,
       auditLog,
       nextDependencySeqByProject: {
@@ -209,7 +228,9 @@ function hydrateDatabase(parsed: WorkspaceDB | null | undefined): WorkspaceDB {
   }
   return {
     ...parsed,
+    activeProjectId: resolvedActiveProjectId,
     projects: hydratedProjects,
+    stories: hydratedStories,
     auditLog,
   };
 }
@@ -242,10 +263,14 @@ function loadDatabase(): WorkspaceDB {
 }
 
 export interface CreateStoryInput {
+  itemType?: RequirementItemType;
   title: string;
   asA: string;
   iWant: string;
   soThat: string;
+  givenPreconditions?: string;
+  whenTrigger?: string;
+  thenOutcome?: string;
   description: string;
   status: StoryStatus;
   priority: PriorityLevel;
@@ -842,25 +867,10 @@ export function useWorkspaceStore() {
       if (!target) {
         return { ok: false, error: 'Project not found.' };
       }
-      const isAuthorized =
-        target.ownerId === db.activeMemberId || target.alternateOwnerId === db.activeMemberId;
-      if (!isAuthorized) {
-        return {
-          ok: false,
-          error: 'Only the project owner or alternative owner can delete this project.',
-        };
-      }
-      if (db.projects.length <= 1) {
-        return {
-          ok: false,
-          error: 'Create another project before deleting the last remaining project.',
-        };
-      }
 
       mutate(
         (prev) => {
           const remainingProjects = prev.projects.filter((p) => p.id !== projectId);
-          if (remainingProjects.length === 0) return prev;
 
           const nextSeq = { ...prev.nextSequenceByProject };
           delete nextSeq[projectId];
@@ -870,7 +880,9 @@ export function useWorkspaceStore() {
           return {
             ...prev,
             activeProjectId:
-              prev.activeProjectId === projectId ? remainingProjects[0].id : prev.activeProjectId,
+              prev.activeProjectId === projectId
+                ? remainingProjects[0]?.id ?? null
+                : prev.activeProjectId,
             projects: remainingProjects,
             releases: prev.releases.filter((r) => r.projectId !== projectId),
             stories: prev.stories.filter((s) => s.projectId !== projectId),
@@ -891,8 +903,37 @@ export function useWorkspaceStore() {
       );
       return { ok: true };
     },
-    [db.projects, db.activeMemberId, mutate]
+    [db.projects, mutate]
   );
+
+  const deleteAllProjects = useCallback((): { ok: boolean; deletedCount: number } => {
+    const count = db.projects.length;
+    if (count === 0) {
+      return { ok: false, deletedCount: 0 };
+    }
+
+    mutate(
+      (prev) => ({
+        ...prev,
+        activeProjectId: null,
+        projects: [],
+        releases: [],
+        stories: [],
+        dependencies: [],
+        nextSequenceByProject: {},
+        nextDependencySeqByProject: {},
+      }),
+      {
+        audit: {
+          entityType: 'workspace',
+          action: 'delete',
+          projectId: null,
+          summary: `Deleted all ${count} active ${count === 1 ? 'project' : 'projects'}`,
+        },
+      }
+    );
+    return { ok: true, deletedCount: count };
+  }, [db.projects.length, mutate]);
 
   // --- Team Member actions ---
   const addTeamMember = useCallback(
@@ -1118,14 +1159,21 @@ export function useWorkspaceStore() {
               order: idx,
             }));
 
+          const resolvedType: RequirementItemType =
+            input.itemType === 'requirement' ? 'requirement' : 'story';
+
           const story: UserStory = {
             id: storyId,
             projectId,
             code: `${project?.key ?? 'REQ'}-${seq}`,
+            itemType: resolvedType,
             title: input.title.trim(),
             asA: input.asA.trim(),
             iWant: input.iWant.trim(),
             soThat: input.soThat.trim(),
+            givenPreconditions: (input.givenPreconditions ?? '').trim(),
+            whenTrigger: (input.whenTrigger ?? '').trim(),
+            thenOutcome: (input.thenOutcome ?? '').trim(),
             description: input.description.trim(),
             status: input.status,
             priority: input.priority,
@@ -1153,12 +1201,13 @@ export function useWorkspaceStore() {
           audit: (_prev, next) => {
             const created = next.stories.find((s) => s.id === storyId);
             if (!created) return null;
+            const kind = getRequirementItemType(created) === 'requirement' ? 'requirement' : 'story';
             return {
               entityType: 'story',
               action: 'create',
               entityCode: created.code,
               projectId,
-              summary: `Created story ${created.code}: ${created.title}`,
+              summary: `Created ${kind} ${created.code}: ${created.title}`,
             };
           },
         }
@@ -1174,7 +1223,16 @@ export function useWorkspaceStore() {
       patch: Partial<Omit<UserStory, 'id' | 'projectId' | 'code' | 'createdAt'>>
     ) => {
       const patchKeys = Object.keys(patch);
-      const textFields = new Set(['title', 'asA', 'iWant', 'soThat', 'description']);
+      const textFields = new Set([
+        'title',
+        'asA',
+        'iWant',
+        'soThat',
+        'givenPreconditions',
+        'whenTrigger',
+        'thenOutcome',
+        'description',
+      ]);
       const coalesceKey =
         patchKeys.length === 1 && textFields.has(patchKeys[0])
           ? `story-text:${storyId}:${patchKeys[0]}`
@@ -1194,7 +1252,9 @@ export function useWorkspaceStore() {
             const after = next.stories.find((s) => s.id === storyId);
             if (!before || !after) return null;
             let detail = `Updated ${after.code}`;
-            if (patch.status && patch.status !== before.status) {
+            if (patch.itemType && patch.itemType !== getRequirementItemType(before)) {
+              detail = `Changed ${after.code} type to ${REQUIREMENT_ITEM_TYPE_META[patch.itemType].fullLabel}`;
+            } else if (patch.status && patch.status !== before.status) {
               detail = `Moved ${after.code} to ${STORY_STATUS_META[patch.status].label}`;
             } else if (patch.releaseId !== undefined && patch.releaseId !== before.releaseId) {
               const rel = next.releases.find((r) => r.id === patch.releaseId);
@@ -1216,6 +1276,12 @@ export function useWorkspaceStore() {
               detail = `Edited ${after.code} title`;
             } else if (patch.description !== undefined && patch.description !== before.description) {
               detail = `Edited ${after.code} description`;
+            } else if (
+              patch.givenPreconditions !== undefined ||
+              patch.whenTrigger !== undefined ||
+              patch.thenOutcome !== undefined
+            ) {
+              detail = `Edited ${after.code} requirement specification`;
             } else if (
               patch.asA !== undefined ||
               patch.iWant !== undefined ||
@@ -2226,6 +2292,7 @@ export function useWorkspaceStore() {
 
               nextStories[matchIndex] = {
                 ...existing,
+                itemType: row.itemType,
                 title: row.title,
                 status: row.status,
                 priority: row.priority,
@@ -2236,6 +2303,9 @@ export function useWorkspaceStore() {
                 asA: row.asA || existing.asA,
                 iWant: row.iWant || existing.iWant,
                 soThat: row.soThat || existing.soThat,
+                givenPreconditions: row.givenPreconditions || existing.givenPreconditions || '',
+                whenTrigger: row.whenTrigger || existing.whenTrigger || '',
+                thenOutcome: row.thenOutcome || existing.thenOutcome || '',
                 description: row.description || existing.description,
                 acceptanceCriteria: nextCriteria,
                 updatedAt: now,
@@ -2247,10 +2317,14 @@ export function useWorkspaceStore() {
                 id: uid('story'),
                 projectId,
                 code: `${project.key}-${seq}`,
+                itemType: row.itemType,
                 title: row.title,
                 asA: row.asA,
                 iWant: row.iWant,
                 soThat: row.soThat,
+                givenPreconditions: row.givenPreconditions,
+                whenTrigger: row.whenTrigger,
+                thenOutcome: row.thenOutcome,
                 description: row.description,
                 status: row.status,
                 priority: row.priority,
@@ -2408,7 +2482,6 @@ export function useWorkspaceStore() {
         if (
           !parsed ||
           !Array.isArray(parsed.projects) ||
-          parsed.projects.length === 0 ||
           !Array.isArray(parsed.releases) ||
           !Array.isArray(parsed.stories) ||
           !Array.isArray(parsed.teamMembers) ||
@@ -2432,7 +2505,7 @@ export function useWorkspaceStore() {
           dependencies: Array.isArray(parsed.dependencies) ? parsed.dependencies : [],
           activeProjectId: parsed.projects.some((p) => p.id === parsed.activeProjectId)
             ? parsed.activeProjectId
-            : parsed.projects[0].id,
+            : parsed.projects[0]?.id ?? null,
           activeMemberId: resolvedMemberId,
           auditLog: Array.isArray(parsed.auditLog) ? parsed.auditLog.slice(0, MAX_AUDIT_ENTRIES) : [],
           lastSavedAt: new Date().toISOString(),
@@ -2464,29 +2537,34 @@ export function useWorkspaceStore() {
   }, [mutate]);
 
   const activeProject =
-    db.projects.find((p) => p.id === db.activeProjectId) ?? db.projects[0];
+    db.projects.find((p) => p.id === db.activeProjectId) ?? db.projects[0] ?? null;
   const activeMember =
     db.teamMembers.find((m) => m.id === db.activeMemberId) ?? db.teamMembers[0];
 
-  const canDeleteActiveProject =
-    activeProject.ownerId === activeMember.id ||
-    activeProject.alternateOwnerId === activeMember.id;
+  const canDeleteActiveProject = Boolean(activeProject);
 
-  const projectReleases = db.releases
-    .filter((r) => r.projectId === activeProject.id)
-    .sort((a, b) => a.targetDate.localeCompare(b.targetDate));
+  const projectReleases = activeProject
+    ? db.releases
+        .filter((r) => r.projectId === activeProject.id)
+        .sort((a, b) => a.targetDate.localeCompare(b.targetDate))
+    : [];
 
-  const projectStories = db.stories
-    .filter((s) => s.projectId === activeProject.id)
-    .sort((a, b) => a.rank - b.rank);
+  const projectStories = activeProject
+    ? db.stories
+        .filter((s) => s.projectId === activeProject.id)
+        .sort((a, b) => a.rank - b.rank)
+    : [];
 
-  const projectDependencies = (db.dependencies ?? [])
-    .filter((d) => d.projectId === activeProject.id)
-    .sort((a, b) => a.rank - b.rank);
+  const projectDependencies = activeProject
+    ? (db.dependencies ?? [])
+        .filter((d) => d.projectId === activeProject.id)
+        .sort((a, b) => a.rank - b.rank)
+    : [];
 
+  const activeProjectDomainOrder = activeProject?.domainOrder;
   const projectDomainHierarchy = useMemo(
-    () => buildProjectDomainHierarchy(projectStories, activeProject.domainOrder),
-    [projectStories, activeProject.domainOrder]
+    () => buildProjectDomainHierarchy(projectStories, activeProjectDomainOrder),
+    [projectStories, activeProjectDomainOrder]
   );
 
   const auditLog = db.auditLog ?? [];
@@ -2546,6 +2624,7 @@ export function useWorkspaceStore() {
     updateProject,
     reorderDomains,
     deleteProject,
+    deleteAllProjects,
     addTeamMember,
     removeTeamMember,
     createRelease,
