@@ -70,6 +70,7 @@ interface SortableStoryRowProps {
   members: TeamMember[];
   linkedDependencies: DependencyItem[];
   expanded: boolean;
+  canEdit: boolean;
   onToggleExpand: () => void;
   onOpenStory: () => void;
   onOpenDependencies?: (releaseId?: string) => void;
@@ -86,6 +87,7 @@ function SortableStoryRow({
   members,
   linkedDependencies,
   expanded,
+  canEdit,
   onToggleExpand,
   onOpenStory,
   onOpenDependencies,
@@ -101,7 +103,7 @@ function SortableStoryRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: story.id });
+  } = useSortable({ id: story.id, disabled: !canEdit });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -140,16 +142,18 @@ function SortableStoryRow({
       <div className="grid grid-cols-1 lg:grid-cols-[36px_54px_86px_92px_minmax(0,1fr)_120px_100px_144px_128px_54px] items-center gap-2 lg:gap-3 px-4 py-3">
         {/* Drag Handle */}
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            {...attributes}
-            {...listeners}
-            className="p-1 text-slate-400 hover:text-slate-700 cursor-grab active:cursor-grabbing rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
-            aria-label={`Drag to reorder ${typeMeta.label.toLowerCase()} ${hierarchicalNumber} (${story.code}) within domain`}
-            title="Drag to reorder within domain"
-          >
-            <GripVertical className="w-4 h-4" />
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              {...attributes}
+              {...listeners}
+              className="p-1 text-slate-400 hover:text-slate-700 cursor-grab active:cursor-grabbing rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+              aria-label={`Drag to reorder ${typeMeta.label.toLowerCase()} ${hierarchicalNumber} (${story.code}) within domain`}
+              title="Drag to reorder within domain"
+            >
+              <GripVertical className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {/* Hierarchical Requirement Number (e.g. 1.1, 1.2, 2.1) */}
@@ -271,8 +275,9 @@ function SortableStoryRow({
           <select
             aria-label={`Status for ${story.code}`}
             value={story.status}
+            disabled={!canEdit}
             onChange={(e) => onUpdateStory(story.id, { status: e.target.value as StoryStatus })}
-            className={`w-full text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none ${statusMeta.textClass}`}
+            className={`w-full text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none disabled:hover:border-transparent disabled:opacity-90 ${statusMeta.textClass}`}
           >
             {(Object.keys(STORY_STATUS_META) as StoryStatus[]).map((key) => (
               <option key={key} value={key} className="text-slate-900">
@@ -287,10 +292,11 @@ function SortableStoryRow({
           <select
             aria-label={`Priority for ${story.code}`}
             value={story.priority}
+            disabled={!canEdit}
             onChange={(e) =>
               onUpdateStory(story.id, { priority: e.target.value as PriorityLevel })
             }
-            className={`w-full text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none ${priorityMeta.textClass}`}
+            className={`w-full text-xs font-medium bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none disabled:hover:border-transparent disabled:opacity-90 ${priorityMeta.textClass}`}
           >
             {(Object.keys(PRIORITY_META) as PriorityLevel[]).map((key) => (
               <option key={key} value={key} className="text-slate-900">
@@ -305,10 +311,11 @@ function SortableStoryRow({
           <select
             aria-label={`Release for ${story.code}`}
             value={story.releaseId ?? ''}
+            disabled={!canEdit}
             onChange={(e) =>
               onUpdateStory(story.id, { releaseId: e.target.value || null })
             }
-            className="w-full text-xs text-slate-700 bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none truncate"
+            className="w-full text-xs text-slate-700 bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1.5 py-1 focus:outline-none truncate disabled:hover:border-transparent disabled:opacity-90"
           >
             <option value="">Unassigned</option>
             {releases.map((rel) => (
@@ -325,10 +332,11 @@ function SortableStoryRow({
           <select
             aria-label={`Assignee for ${story.code}`}
             value={story.assigneeId ?? ''}
+            disabled={!canEdit}
             onChange={(e) =>
               onUpdateStory(story.id, { assigneeId: e.target.value || null })
             }
-            className="w-full min-w-0 text-xs text-slate-700 bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1 py-1 focus:outline-none truncate"
+            className="w-full min-w-0 text-xs text-slate-700 bg-transparent border border-transparent hover:border-slate-200 focus:border-brand-600 focus:bg-white rounded-md px-1 py-1 focus:outline-none truncate disabled:hover:border-transparent disabled:opacity-90"
           >
             <option value="">Unassigned</option>
             {members.map((m) => (
@@ -393,7 +401,7 @@ function SortableStoryRow({
                   onClick={onOpenStory}
                   className="text-xs text-brand-600 hover:text-brand-700 font-medium whitespace-nowrap"
                 >
-                  Edit criteria
+                  {canEdit ? 'Edit criteria' : 'View criteria'}
                 </button>
               </div>
               {story.acceptanceCriteria.length === 0 ? (
@@ -404,12 +412,16 @@ function SortableStoryRow({
                     <li key={criterion.id} className="flex items-start gap-2 text-xs">
                       <button
                         type="button"
+                        disabled={!canEdit}
                         onClick={() =>
+                          canEdit &&
                           onUpdateCriterion(story.id, criterion.id, {
                             verified: !criterion.verified,
                           })
                         }
-                        className="mt-0.5 text-slate-500 hover:text-brand-600 shrink-0"
+                        className={`mt-0.5 text-slate-500 shrink-0 ${
+                          canEdit ? 'hover:text-brand-600' : 'cursor-default'
+                        }`}
                         aria-label={criterion.verified ? 'Mark criterion unverified' : 'Verify criterion'}
                       >
                         {criterion.verified ? (
@@ -442,7 +454,7 @@ function SortableStoryRow({
                   onClick={onOpenStory}
                   className="text-xs text-brand-600 hover:text-brand-700 font-medium whitespace-nowrap"
                 >
-                  Manage tasks
+                  {canEdit ? 'Manage tasks' : 'View tasks'}
                 </button>
               </div>
               {story.tasks.length === 0 ? (
@@ -456,12 +468,16 @@ function SortableStoryRow({
                         <div className="flex items-center justify-between gap-2">
                           <button
                             type="button"
+                            disabled={!canEdit}
                             onClick={() =>
+                              canEdit &&
                               onUpdateTask(story.id, task.id, {
                                 status: task.status === 'done' ? 'todo' : 'done',
                               })
                             }
-                            className="flex items-center gap-2 text-left min-w-0"
+                            className={`flex items-center gap-2 text-left min-w-0 ${
+                              !canEdit ? 'cursor-default' : ''
+                            }`}
                           >
                             {task.status === 'done' ? (
                               <CheckSquare className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
@@ -489,12 +505,14 @@ function SortableStoryRow({
                                 <input
                                   type="checkbox"
                                   checked={sub.completed}
+                                  disabled={!canEdit}
                                   onChange={() =>
+                                    canEdit &&
                                     onUpdateSubtask(story.id, task.id, sub.id, {
                                       completed: !sub.completed,
                                     })
                                   }
-                                  className="rounded border-slate-300 text-brand-600 focus:ring-brand-600"
+                                  className="rounded border-slate-300 text-brand-600 focus:ring-brand-600 disabled:opacity-70"
                                 />
                                 <span className={sub.completed ? 'line-through text-slate-400' : ''}>
                                   {sub.title}
@@ -727,10 +745,13 @@ export function BacklogView({
 
   const totalPoints = filteredStories.reduce((sum, s) => sum + s.points, 0);
 
+  const canEdit = store.canEditActiveProject;
+
   const handleDomainStoriesDragEnd = (
     domainStories: Array<{ story: UserStory }>,
     event: DragEndEvent
   ) => {
+    if (!canEdit) return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const oldIndex = domainStories.findIndex((item) => item.story.id === active.id);
@@ -741,7 +762,7 @@ export function BacklogView({
   };
 
   const handleMoveDomain = (domainName: string, direction: -1 | 1) => {
-    if (!store.activeProject) return;
+    if (!canEdit || !store.activeProject) return;
     const list = [...hierarchy.orderedDomains];
     const idx = list.findIndex((d) => d.toLowerCase() === domainName.toLowerCase());
     if (idx === -1) return;
@@ -753,7 +774,7 @@ export function BacklogView({
 
   const handleQuickAdd = (e: FormEvent) => {
     e.preventDefault();
-    if (!store.activeProject) return;
+    if (!canEdit || !store.activeProject) return;
     const title = quickTitle.trim();
     if (!title) return;
     if (isQuickAddingNewDomain && !quickNewDomain.trim()) return;
@@ -825,7 +846,7 @@ export function BacklogView({
             {filteredGroups.length} {filteredGroups.length === 1 ? 'domain' : 'domains'} ·{' '}
             {filteredStories.length} reqs · {totalPoints} pts
           </div>
-          {onOpenCsvImport && (
+          {canEdit && onOpenCsvImport && (
             <button
               type="button"
               onClick={onOpenCsvImport}
@@ -1000,72 +1021,74 @@ export function BacklogView({
       {/* Main Requirements Table Surface */}
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         {/* Quick Capture Row with Type & Domain Selector */}
-        <form
-          onSubmit={handleQuickAdd}
-          className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 px-4 py-2.5 bg-slate-50/80 border-b border-slate-200"
-        >
-          <Plus className="w-4 h-4 text-slate-400 shrink-0" />
-          <select
-            aria-label="Quick capture item type"
-            value={quickItemType}
-            onChange={(e) => setQuickItemType(e.target.value as RequirementItemType)}
-            className="px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600 shrink-0"
+        {canEdit && (
+          <form
+            onSubmit={handleQuickAdd}
+            className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 px-4 py-2.5 bg-slate-50/80 border-b border-slate-200"
           >
-            <option value="story">Story</option>
-            <option value="requirement">Requirement</option>
-          </select>
-          <input
-            type="text"
-            value={quickTitle}
-            onChange={(e) => setQuickTitle(e.target.value)}
-            placeholder={
-              quickItemType === 'requirement'
-                ? 'Quick-capture a new requirement title and press Enter...'
-                : 'Quick-capture a new user story title and press Enter...'
-            }
-            className="flex-1 min-w-[200px] bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
-          />
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 w-full sm:w-auto">
+            <Plus className="w-4 h-4 text-slate-400 shrink-0" />
             <select
-              value={effectiveQuickDomainSelection}
-              onChange={(e) => {
-                const val = e.target.value;
-                setQuickDomainSelection(val);
-                if (val === NEW_DOMAIN_VALUE) {
-                  setQuickNewDomain('');
-                }
-              }}
-              aria-label="Domain area for quick-captured item"
-              className="flex-1 sm:w-44 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600"
+              aria-label="Quick capture item type"
+              value={quickItemType}
+              onChange={(e) => setQuickItemType(e.target.value as RequirementItemType)}
+              className="px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600 shrink-0"
             >
-              {hierarchy.groups.map((g) => (
-                <option key={g.domain} value={g.domain}>
-                  {g.domainSeq}. {g.domain}
-                </option>
-              ))}
-              <option value={NEW_DOMAIN_VALUE}>+ New domain...</option>
+              <option value="story">Story</option>
+              <option value="requirement">Requirement</option>
             </select>
-            {isQuickAddingNewDomain && (
-              <input
-                type="text"
-                required
-                autoFocus
-                value={quickNewDomain}
-                onChange={(e) => setQuickNewDomain(e.target.value)}
-                placeholder="New domain name..."
-                aria-label="New domain name"
-                className="flex-1 sm:w-40 px-2.5 py-1.5 text-xs bg-white border border-brand-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-600"
-              />
-            )}
-            <button
-              type="submit"
-              disabled={!quickTitle.trim() || (isQuickAddingNewDomain && !quickNewDomain.trim())}
-              className="px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-40 rounded-lg transition-colors whitespace-nowrap shrink-0"
-            >
-              {quickItemType === 'requirement' ? 'Add Requirement' : 'Add Story'}
-            </button>
-          </div>
-        </form>
+            <input
+              type="text"
+              value={quickTitle}
+              onChange={(e) => setQuickTitle(e.target.value)}
+              placeholder={
+                quickItemType === 'requirement'
+                  ? 'Quick-capture a new requirement title and press Enter...'
+                  : 'Quick-capture a new user story title and press Enter...'
+              }
+              className="flex-1 min-w-[200px] bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+            />
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 w-full sm:w-auto">
+              <select
+                value={effectiveQuickDomainSelection}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setQuickDomainSelection(val);
+                  if (val === NEW_DOMAIN_VALUE) {
+                    setQuickNewDomain('');
+                  }
+                }}
+                aria-label="Domain area for quick-captured item"
+                className="flex-1 sm:w-44 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-600"
+              >
+                {hierarchy.groups.map((g) => (
+                  <option key={g.domain} value={g.domain}>
+                    {g.domainSeq}. {g.domain}
+                  </option>
+                ))}
+                <option value={NEW_DOMAIN_VALUE}>+ New domain...</option>
+              </select>
+              {isQuickAddingNewDomain && (
+                <input
+                  type="text"
+                  required
+                  autoFocus
+                  value={quickNewDomain}
+                  onChange={(e) => setQuickNewDomain(e.target.value)}
+                  placeholder="New domain name..."
+                  aria-label="New domain name"
+                  className="flex-1 sm:w-40 px-2.5 py-1.5 text-xs bg-white border border-brand-300 rounded-lg text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-600"
+                />
+              )}
+              <button
+                type="submit"
+                disabled={!quickTitle.trim() || (isQuickAddingNewDomain && !quickNewDomain.trim())}
+                className="px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-40 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                {quickItemType === 'requirement' ? 'Add Requirement' : 'Add Story'}
+              </button>
+            </div>
+          </form>
+        )}
 
         {/* Table Column Header */}
         <div className="hidden lg:grid lg:grid-cols-[36px_54px_86px_92px_minmax(0,1fr)_120px_100px_144px_128px_54px] items-center gap-3 px-4 py-2.5 text-xs font-medium text-slate-500 border-b border-slate-200 bg-white">
@@ -1112,13 +1135,15 @@ export function BacklogView({
                   Clear Filters
                 </button>
               )}
-              <button
-                type="button"
-                onClick={onOpenCreateStory}
-                className="px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg whitespace-nowrap"
-              >
-                New Story or Requirement
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={onOpenCreateStory}
+                  className="px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg whitespace-nowrap"
+                >
+                  New Story or Requirement
+                </button>
+              )}
             </div>
           </div>
         ) : (
@@ -1186,28 +1211,30 @@ export function BacklogView({
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        disabled={!canMoveUp}
-                        onClick={() => handleMoveDomain(group.domain, -1)}
-                        className="p-1 text-slate-500 hover:text-slate-900 hover:bg-white/80 disabled:opacity-30 disabled:cursor-not-allowed rounded"
-                        title="Move domain earlier in sequence"
-                        aria-label={`Move domain ${group.domain} up`}
-                      >
-                        <ArrowUp className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!canMoveDown}
-                        onClick={() => handleMoveDomain(group.domain, 1)}
-                        className="p-1 text-slate-500 hover:text-slate-900 hover:bg-white/80 disabled:opacity-30 disabled:cursor-not-allowed rounded"
-                        title="Move domain later in sequence"
-                        aria-label={`Move domain ${group.domain} down`}
-                      >
-                        <ArrowDown className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                    {canEdit && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          disabled={!canMoveUp}
+                          onClick={() => handleMoveDomain(group.domain, -1)}
+                          className="p-1 text-slate-500 hover:text-slate-900 hover:bg-white/80 disabled:opacity-30 disabled:cursor-not-allowed rounded"
+                          title="Move domain earlier in sequence"
+                          aria-label={`Move domain ${group.domain} up`}
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!canMoveDown}
+                          onClick={() => handleMoveDomain(group.domain, 1)}
+                          className="p-1 text-slate-500 hover:text-slate-900 hover:bg-white/80 disabled:opacity-30 disabled:cursor-not-allowed rounded"
+                          title="Move domain later in sequence"
+                          aria-label={`Move domain ${group.domain} down`}
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Domain Requirements (Sortable within Domain) */}
@@ -1231,6 +1258,7 @@ export function BacklogView({
                               members={store.db.teamMembers}
                               linkedDependencies={depsByStoryId.get(story.id) ?? []}
                               expanded={Boolean(expandedIds[story.id])}
+                              canEdit={canEdit}
                               onToggleExpand={() =>
                                 setExpandedIds((prev) => ({
                                   ...prev,

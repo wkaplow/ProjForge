@@ -482,14 +482,16 @@ export function ReleaseTimelineView({
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={onOpenNewRelease}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            New Release
-          </button>
+          {store.canEditActiveProject && (
+            <button
+              type="button"
+              onClick={onOpenNewRelease}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              New Release
+            </button>
+          )}
         </div>
       </div>
 
@@ -545,13 +547,15 @@ export function ReleaseTimelineView({
             <p className="mt-1 text-xs text-slate-500 max-w-md mx-auto">
               Create your first release with a start and target date to map delivery tracks, dependencies, and story progress over time.
             </p>
-            <button
-              type="button"
-              onClick={onOpenNewRelease}
-              className="mt-4 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
-            >
-              Create First Release
-            </button>
+            {store.canEditActiveProject && (
+              <button
+                type="button"
+                onClick={onOpenNewRelease}
+                className="mt-4 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
+              >
+                Create First Release
+              </button>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -691,15 +695,17 @@ export function ReleaseTimelineView({
                             <span className="text-xs font-mono tabular-nums font-semibold text-slate-700">
                               {pct}%
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => onEditRelease(release)}
-                              className="p-1 text-slate-400 hover:text-slate-800 rounded"
-                              aria-label={`Edit ${release.version}`}
-                              title="Edit release dates and details"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
+                            {store.canEditActiveProject && (
+                              <button
+                                type="button"
+                                onClick={() => onEditRelease(release)}
+                                className="p-1 text-slate-400 hover:text-slate-800 rounded"
+                                aria-label={`Edit ${release.version}`}
+                                title="Edit release dates and details"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
                         </div>
 
@@ -728,7 +734,16 @@ export function ReleaseTimelineView({
                           {bar ? (
                             <button
                               type="button"
-                              onClick={() => onEditRelease(release)}
+                              onClick={() => {
+                                if (store.canEditActiveProject) {
+                                  onEditRelease(release);
+                                } else {
+                                  setExpandedReleases((prev) => ({
+                                    ...prev,
+                                    [release.id]: !prev[release.id],
+                                  }));
+                                }
+                              }}
                               style={{
                                 left: `${bar.leftPct}%`,
                                 width: `${bar.widthPct}%`,

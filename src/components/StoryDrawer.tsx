@@ -57,17 +57,19 @@ interface StoryDrawerProps {
 // --- Sortable Acceptance Criterion Item ---
 function SortableCriterionItem({
   criterion,
+  canEdit,
   onToggle,
   onEdit,
   onDelete,
 }: {
   criterion: AcceptanceCriterion;
+  canEdit: boolean;
   onToggle: () => void;
   onEdit: (text: string) => void;
   onDelete: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: criterion.id });
+    useSortable({ id: criterion.id, disabled: !canEdit });
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(criterion.text);
 
@@ -82,6 +84,7 @@ function SortableCriterionItem({
 
   const commit = () => {
     setEditing(false);
+    if (!canEdit) return;
     const trimmed = draft.trim();
     if (trimmed && trimmed !== criterion.text) {
       onEdit(trimmed);
@@ -100,20 +103,25 @@ function SortableCriterionItem({
           : 'bg-white border-slate-200 hover:border-slate-300'
       }`}
     >
-      <button
-        type="button"
-        {...attributes}
-        {...listeners}
-        className="mt-0.5 text-slate-300 hover:text-slate-600 cursor-grab active:cursor-grabbing shrink-0"
-        aria-label="Drag to reorder criterion"
-      >
-        <GripVertical className="w-3.5 h-3.5" />
-      </button>
+      {canEdit && (
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          className="mt-0.5 text-slate-300 hover:text-slate-600 cursor-grab active:cursor-grabbing shrink-0"
+          aria-label="Drag to reorder criterion"
+        >
+          <GripVertical className="w-3.5 h-3.5" />
+        </button>
+      )}
 
       <button
         type="button"
-        onClick={onToggle}
-        className="mt-0.5 text-slate-400 hover:text-brand-600 shrink-0"
+        disabled={!canEdit}
+        onClick={() => canEdit && onToggle()}
+        className={`mt-0.5 text-slate-400 shrink-0 ${
+          canEdit ? 'hover:text-brand-600' : 'cursor-default'
+        }`}
         aria-label={criterion.verified ? 'Mark unverified' : 'Verify acceptance criterion'}
       >
         {criterion.verified ? (
@@ -124,7 +132,7 @@ function SortableCriterionItem({
       </button>
 
       <div className="flex-1 min-w-0">
-        {editing ? (
+        {editing && canEdit ? (
           <textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -145,25 +153,27 @@ function SortableCriterionItem({
           />
         ) : (
           <p
-            onClick={() => setEditing(true)}
-            className={`text-xs leading-relaxed cursor-text ${
+            onClick={() => canEdit && setEditing(true)}
+            className={`text-xs leading-relaxed ${canEdit ? 'cursor-text' : ''} ${
               criterion.verified ? 'text-slate-400 line-through' : 'text-slate-700'
             }`}
-            title="Click to edit"
+            title={canEdit ? 'Click to edit' : undefined}
           >
             {criterion.text}
           </p>
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={onDelete}
-        className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 text-slate-400 hover:text-red-600 transition-opacity shrink-0"
-        aria-label="Delete criterion"
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-      </button>
+      {canEdit && (
+        <button
+          type="button"
+          onClick={onDelete}
+          className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 text-slate-400 hover:text-red-600 transition-opacity shrink-0"
+          aria-label="Delete criterion"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      )}
     </div>
   );
 }
@@ -172,18 +182,20 @@ function SortableCriterionItem({
 function SortableSubtaskItem({
   subtask,
   members,
+  canEdit,
   onToggle,
   onChangeAssignee,
   onDelete,
 }: {
   subtask: Subtask;
   members: TeamMember[];
+  canEdit: boolean;
   onToggle: () => void;
   onChangeAssignee: (assigneeId: string | null) => void;
   onDelete: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: subtask.id });
+    useSortable({ id: subtask.id, disabled: !canEdit });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -198,20 +210,23 @@ function SortableSubtaskItem({
         isDragging ? 'bg-brand-50 shadow-xs z-20 relative' : 'hover:bg-slate-100/80'
       }`}
     >
-      <button
-        type="button"
-        {...attributes}
-        {...listeners}
-        className="text-slate-300 hover:text-slate-600 cursor-grab active:cursor-grabbing shrink-0"
-        aria-label="Drag to reorder subtask"
-      >
-        <GripVertical className="w-3 h-3" />
-      </button>
+      {canEdit && (
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          className="text-slate-300 hover:text-slate-600 cursor-grab active:cursor-grabbing shrink-0"
+          aria-label="Drag to reorder subtask"
+        >
+          <GripVertical className="w-3 h-3" />
+        </button>
+      )}
       <input
         type="checkbox"
         checked={subtask.completed}
+        disabled={!canEdit}
         onChange={onToggle}
-        className="rounded border-slate-300 text-brand-600 focus:ring-brand-600 shrink-0"
+        className="rounded border-slate-300 text-brand-600 focus:ring-brand-600 shrink-0 disabled:opacity-70"
       />
       <span
         className={`flex-1 text-xs min-w-0 truncate ${
@@ -223,8 +238,9 @@ function SortableSubtaskItem({
       <select
         aria-label={`Assignee for subtask ${subtask.title}`}
         value={subtask.assigneeId ?? ''}
+        disabled={!canEdit}
         onChange={(e) => onChangeAssignee(e.target.value || null)}
-        className="text-[11px] text-slate-500 bg-transparent hover:text-slate-900 focus:outline-none max-w-[110px] truncate"
+        className="text-[11px] text-slate-500 bg-transparent hover:text-slate-900 focus:outline-none max-w-[110px] truncate disabled:opacity-80"
       >
         <option value="">Unassigned</option>
         {members.map((m) => (
@@ -233,14 +249,16 @@ function SortableSubtaskItem({
           </option>
         ))}
       </select>
-      <button
-        type="button"
-        onClick={onDelete}
-        className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-0.5 text-slate-400 hover:text-red-600"
-        aria-label="Delete subtask"
-      >
-        <Trash2 className="w-3 h-3" />
-      </button>
+      {canEdit && (
+        <button
+          type="button"
+          onClick={onDelete}
+          className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-0.5 text-slate-400 hover:text-red-600"
+          aria-label="Delete subtask"
+        >
+          <Trash2 className="w-3 h-3" />
+        </button>
+      )}
     </div>
   );
 }
@@ -251,14 +269,16 @@ function SortableTaskBlock({
   task,
   members,
   store,
+  canEdit,
 }: {
   storyId: string;
   task: Task;
   members: TeamMember[];
   store: WorkspaceStore;
+  canEdit: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: task.id });
+    useSortable({ id: task.id, disabled: !canEdit });
   const [open, setOpen] = useState(true);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
   const [editingTitle, setEditingTitle] = useState(false);
@@ -282,12 +302,13 @@ function SortableTaskBlock({
 
   const handleAddSubtask = (e: FormEvent) => {
     e.preventDefault();
-    if (!newSubtaskTitle.trim()) return;
+    if (!canEdit || !newSubtaskTitle.trim()) return;
     store.addSubtask(storyId, task.id, newSubtaskTitle, task.assigneeId);
     setNewSubtaskTitle('');
   };
 
   const handleSubtaskDragEnd = (event: DragEndEvent) => {
+    if (!canEdit) return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const oldIdx = task.subtasks.findIndex((s) => s.id === active.id);
@@ -299,6 +320,7 @@ function SortableTaskBlock({
 
   const commitTitle = () => {
     setEditingTitle(false);
+    if (!canEdit) return;
     const trimmed = titleDraft.trim();
     if (trimmed && trimmed !== task.title) {
       store.updateTask(storyId, task.id, { title: trimmed });
@@ -321,15 +343,17 @@ function SortableTaskBlock({
     >
       {/* Task Header Row */}
       <div className="flex items-center gap-2 px-3 py-2.5">
-        <button
-          type="button"
-          {...attributes}
-          {...listeners}
-          className="text-slate-300 hover:text-slate-600 cursor-grab active:cursor-grabbing shrink-0"
-          aria-label="Drag to prioritize task"
-        >
-          <GripVertical className="w-3.5 h-3.5" />
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            {...attributes}
+            {...listeners}
+            className="text-slate-300 hover:text-slate-600 cursor-grab active:cursor-grabbing shrink-0"
+            aria-label="Drag to prioritize task"
+          >
+            <GripVertical className="w-3.5 h-3.5" />
+          </button>
+        )}
 
         <button
           type="button"
@@ -341,7 +365,7 @@ function SortableTaskBlock({
         </button>
 
         <div className="flex-1 min-w-0">
-          {editingTitle ? (
+          {editingTitle && canEdit ? (
             <input
               type="text"
               value={titleDraft}
@@ -360,11 +384,12 @@ function SortableTaskBlock({
           ) : (
             <button
               type="button"
-              onClick={() => setEditingTitle(true)}
+              disabled={!canEdit}
+              onClick={() => canEdit && setEditingTitle(true)}
               className={`text-left text-xs font-medium block w-full truncate ${
                 task.status === 'done' ? 'text-slate-400 line-through' : 'text-slate-900'
-              }`}
-              title="Click to rename task"
+              } ${!canEdit ? 'cursor-default' : ''}`}
+              title={canEdit ? 'Click to rename task' : undefined}
             >
               {task.title}
             </button>
@@ -374,10 +399,11 @@ function SortableTaskBlock({
         <select
           aria-label="Task status"
           value={task.status}
+          disabled={!canEdit}
           onChange={(e) =>
             store.updateTask(storyId, task.id, { status: e.target.value as TaskStatus })
           }
-          className={`text-xs font-medium bg-transparent hover:bg-slate-50 rounded px-1.5 py-1 focus:outline-none ${taskMeta.textClass}`}
+          className={`text-xs font-medium bg-transparent hover:bg-slate-50 rounded px-1.5 py-1 focus:outline-none disabled:hover:bg-transparent ${taskMeta.textClass}`}
         >
           {(Object.keys(TASK_STATUS_META) as TaskStatus[]).map((key) => (
             <option key={key} value={key} className="text-slate-900">
@@ -389,10 +415,11 @@ function SortableTaskBlock({
         <select
           aria-label="Task assignee"
           value={task.assigneeId ?? ''}
+          disabled={!canEdit}
           onChange={(e) =>
             store.updateTask(storyId, task.id, { assigneeId: e.target.value || null })
           }
-          className="hidden sm:block text-xs text-slate-600 bg-transparent hover:bg-slate-50 rounded px-1 py-1 focus:outline-none max-w-[105px] truncate"
+          className="hidden sm:block text-xs text-slate-600 bg-transparent hover:bg-slate-50 rounded px-1 py-1 focus:outline-none max-w-[105px] truncate disabled:hover:bg-transparent"
         >
           <option value="">Unassigned</option>
           {members.map((m) => (
@@ -409,25 +436,28 @@ function SortableTaskBlock({
             max={80}
             step={0.5}
             value={task.estimateHours}
+            disabled={!canEdit}
             onChange={(e) =>
               store.updateTask(storyId, task.id, {
                 estimateHours: Math.max(0.5, Number(e.target.value) || 0.5),
               })
             }
             aria-label="Estimated hours"
-            className="w-11 text-right bg-transparent hover:bg-slate-50 border border-transparent focus:border-brand-500 rounded px-1 py-0.5 focus:outline-none"
+            className="w-11 text-right bg-transparent hover:bg-slate-50 border border-transparent focus:border-brand-500 rounded px-1 py-0.5 focus:outline-none disabled:hover:bg-transparent"
           />
           <span>h</span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => store.deleteTask(storyId, task.id)}
-          className="p-1 text-slate-400 hover:text-red-600 shrink-0"
-          aria-label="Delete task"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() => store.deleteTask(storyId, task.id)}
+            className="p-1 text-slate-400 hover:text-red-600 shrink-0"
+            aria-label="Delete task"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        )}
       </div>
 
       {/* Subtasks Area */}
@@ -456,6 +486,7 @@ function SortableTaskBlock({
                       key={sub.id}
                       subtask={sub}
                       members={members}
+                      canEdit={canEdit}
                       onToggle={() =>
                         store.updateSubtask(storyId, task.id, sub.id, {
                           completed: !sub.completed,
@@ -472,24 +503,26 @@ function SortableTaskBlock({
             </DndContext>
           )}
 
-          <form onSubmit={handleAddSubtask} className="flex items-center gap-2 pt-1">
-            <Plus className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <input
-              type="text"
-              value={newSubtaskTitle}
-              onChange={(e) => setNewSubtaskTitle(e.target.value)}
-              placeholder="Add subtask and press Enter..."
-              className="flex-1 text-xs bg-transparent text-slate-800 placeholder:text-slate-400 focus:outline-none py-1"
-            />
-            {newSubtaskTitle.trim() && (
-              <button
-                type="submit"
-                className="text-xs font-medium text-brand-600 hover:text-brand-700 whitespace-nowrap"
-              >
-                Add
-              </button>
-            )}
-          </form>
+          {canEdit && (
+            <form onSubmit={handleAddSubtask} className="flex items-center gap-2 pt-1">
+              <Plus className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <input
+                type="text"
+                value={newSubtaskTitle}
+                onChange={(e) => setNewSubtaskTitle(e.target.value)}
+                placeholder="Add subtask and press Enter..."
+                className="flex-1 text-xs bg-transparent text-slate-800 placeholder:text-slate-400 focus:outline-none py-1"
+              />
+              {newSubtaskTitle.trim() && (
+                <button
+                  type="submit"
+                  className="text-xs font-medium text-brand-600 hover:text-brand-700 whitespace-nowrap"
+                >
+                  Add
+                </button>
+              )}
+            </form>
+          )}
         </div>
       )}
     </div>
@@ -540,6 +573,7 @@ export function StoryDrawer({
 
   if (!story) return null;
 
+  const canEdit = store.canEditActiveProject;
   const itemType = getRequirementItemType(story);
   const isRequirement = itemType === 'requirement';
   const typeMeta = REQUIREMENT_ITEM_TYPE_META[itemType];
@@ -557,12 +591,13 @@ export function StoryDrawer({
 
   const handleAddCriterion = (e: FormEvent) => {
     e.preventDefault();
-    if (!newCriterion.trim()) return;
+    if (!canEdit || !newCriterion.trim()) return;
     store.addAcceptanceCriterion(story.id, newCriterion);
     setNewCriterion('');
   };
 
   const handleCriteriaDragEnd = (event: DragEndEvent) => {
+    if (!canEdit) return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const oldIdx = story.acceptanceCriteria.findIndex((c) => c.id === active.id);
@@ -574,13 +609,14 @@ export function StoryDrawer({
 
   const handleAddTask = (e: FormEvent) => {
     e.preventDefault();
-    if (!newTaskTitle.trim()) return;
+    if (!canEdit || !newTaskTitle.trim()) return;
     store.addTask(story.id, newTaskTitle, story.assigneeId, Number(newTaskHours) || 2);
     setNewTaskTitle('');
     setNewTaskHours('3');
   };
 
   const handleTasksDragEnd = (event: DragEndEvent) => {
+    if (!canEdit) return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const oldIdx = story.tasks.findIndex((t) => t.id === active.id);
@@ -639,37 +675,38 @@ export function StoryDrawer({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {confirmDelete ? (
-              <div className="flex items-center gap-1.5">
+            {canEdit &&
+              (confirmDelete ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      store.deleteStory(story.id);
+                      onClose();
+                    }}
+                    className="px-2.5 py-1 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-md whitespace-nowrap"
+                  >
+                    Confirm Delete
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="px-2 py-1 text-xs text-slate-600 hover:text-slate-900"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
-                  onClick={() => {
-                    store.deleteStory(story.id);
-                    onClose();
-                  }}
-                  className="px-2.5 py-1 text-xs font-medium text-white bg-red-600 hover:bg-red-700 rounded-md whitespace-nowrap"
+                  onClick={() => setConfirmDelete(true)}
+                  className="p-1.5 text-slate-400 hover:text-red-600 rounded-md"
+                  aria-label={isRequirement ? 'Delete requirement' : 'Delete user story'}
+                  title={isRequirement ? 'Delete requirement' : 'Delete user story'}
                 >
-                  Confirm Delete
+                  <Trash2 className="w-4 h-4" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(false)}
-                  className="px-2 py-1 text-xs text-slate-600 hover:text-slate-900"
-                >
-                  Cancel
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="p-1.5 text-slate-400 hover:text-red-600 rounded-md"
-                aria-label={isRequirement ? 'Delete requirement' : 'Delete user story'}
-                title={isRequirement ? 'Delete requirement' : 'Delete user story'}
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            )}
+              ))}
             <button
               type="button"
               onClick={onClose}
@@ -691,9 +728,10 @@ export function StoryDrawer({
             <input
               id="story-title"
               type="text"
+              readOnly={!canEdit}
               value={story.title}
-              onChange={(e) => store.updateStory(story.id, { title: e.target.value })}
-              className="w-full font-display text-xl font-bold text-slate-900 bg-transparent border-b border-transparent hover:border-slate-200 focus:border-brand-600 pb-1 focus:outline-none"
+              onChange={(e) => canEdit && store.updateStory(story.id, { title: e.target.value })}
+              className="w-full font-display text-xl font-bold text-slate-900 bg-transparent border-b border-transparent hover:border-slate-200 focus:border-brand-600 pb-1 focus:outline-none read-only:hover:border-transparent"
             />
           </div>
 
@@ -703,10 +741,11 @@ export function StoryDrawer({
               <label className="block text-xs font-medium text-slate-500 mb-1">Status</label>
               <select
                 value={story.status}
+                disabled={!canEdit}
                 onChange={(e) =>
                   store.updateStory(story.id, { status: e.target.value as StoryStatus })
                 }
-                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 disabled:opacity-80"
               >
                 {(Object.keys(STORY_STATUS_META) as StoryStatus[]).map((key) => (
                   <option key={key} value={key}>
@@ -720,10 +759,11 @@ export function StoryDrawer({
               <label className="block text-xs font-medium text-slate-500 mb-1">Priority</label>
               <select
                 value={story.priority}
+                disabled={!canEdit}
                 onChange={(e) =>
                   store.updateStory(story.id, { priority: e.target.value as PriorityLevel })
                 }
-                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 disabled:opacity-80"
               >
                 {(Object.keys(PRIORITY_META) as PriorityLevel[]).map((key) => (
                   <option key={key} value={key}>
@@ -737,10 +777,11 @@ export function StoryDrawer({
               <label className="block text-xs font-medium text-slate-500 mb-1">Release</label>
               <select
                 value={story.releaseId ?? ''}
+                disabled={!canEdit}
                 onChange={(e) =>
                   store.updateStory(story.id, { releaseId: e.target.value || null })
                 }
-                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 disabled:opacity-80"
               >
                 <option value="">Unassigned Backlog</option>
                 {store.projectReleases.map((rel) => (
@@ -755,10 +796,11 @@ export function StoryDrawer({
               <label className="block text-xs font-medium text-slate-500 mb-1">Owner</label>
               <select
                 value={story.assigneeId ?? ''}
+                disabled={!canEdit}
                 onChange={(e) =>
                   store.updateStory(story.id, { assigneeId: e.target.value || null })
                 }
-                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 disabled:opacity-80"
               >
                 <option value="">Unassigned</option>
                 {store.db.teamMembers.map((m) => (
@@ -773,10 +815,11 @@ export function StoryDrawer({
               <label className="block text-xs font-medium text-slate-500 mb-1">Story Points</label>
               <select
                 value={story.points}
+                disabled={!canEdit}
                 onChange={(e) =>
                   store.updateStory(story.id, { points: Number(e.target.value) })
                 }
-                className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 disabled:opacity-80"
               >
                 {[1, 2, 3, 5, 8, 13, 21].map((pt) => (
                   <option key={pt} value={pt}>
@@ -788,7 +831,7 @@ export function StoryDrawer({
 
             <div>
               <label className="block text-xs font-medium text-slate-500 mb-1">Domain Area</label>
-              {addingNewDomain ? (
+              {addingNewDomain && canEdit ? (
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -842,6 +885,7 @@ export function StoryDrawer({
                       (g) => g.domain.toLowerCase() === (story.domain.trim() || 'Core').toLowerCase()
                     )?.domain ?? (story.domain.trim() || 'Core')
                   }
+                  disabled={!canEdit}
                   onChange={(e) => {
                     const val = e.target.value;
                     if (val === '__new_domain__') {
@@ -852,14 +896,14 @@ export function StoryDrawer({
                     }
                   }}
                   aria-label="Domain area"
-                  className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                  className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 disabled:opacity-80"
                 >
                   {store.projectDomainHierarchy.groups.map((g) => (
                     <option key={g.domain} value={g.domain}>
                       {g.domainSeq}. {g.domain}
                     </option>
                   ))}
-                  <option value="__new_domain__">+ New domain area...</option>
+                  {canEdit && <option value="__new_domain__">+ New domain area...</option>}
                 </select>
               )}
             </div>
@@ -871,42 +915,48 @@ export function StoryDrawer({
               <h3 className="font-display text-sm font-semibold text-slate-900">
                 {isRequirement ? 'Requirement Specification' : 'User Story Statement'}
               </h3>
-              <div
-                role="group"
-                aria-label="Item type"
-                className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg"
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (itemType !== 'story') {
-                      store.updateStory(story.id, { itemType: 'story' });
-                    }
-                  }}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                    !isRequirement
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+              {canEdit ? (
+                <div
+                  role="group"
+                  aria-label="Item type"
+                  className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg"
                 >
-                  Story
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (itemType !== 'requirement') {
-                      store.updateStory(story.id, { itemType: 'requirement' });
-                    }
-                  }}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                    isRequirement
-                      ? 'bg-white text-brand-700 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Requirement
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (itemType !== 'story') {
+                        store.updateStory(story.id, { itemType: 'story' });
+                      }
+                    }}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                      !isRequirement
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Story
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (itemType !== 'requirement') {
+                        store.updateStory(story.id, { itemType: 'requirement' });
+                      }
+                    }}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                      isRequirement
+                        ? 'bg-white text-brand-700 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Requirement
+                  </button>
+                </div>
+              ) : (
+                <span className={`text-xs font-semibold ${typeMeta.textClass}`}>
+                  {typeMeta.fullLabel}
+                </span>
+              )}
             </div>
 
             {isRequirement ? (
@@ -921,8 +971,10 @@ export function StoryDrawer({
                   <textarea
                     id="drawer-req-given"
                     rows={2}
+                    readOnly={!canEdit}
                     value={story.givenPreconditions ?? ''}
                     onChange={(e) =>
+                      canEdit &&
                       store.updateStory(story.id, { givenPreconditions: e.target.value })
                     }
                     placeholder="Describe the initial state, user permissions, or preconditions..."
@@ -939,9 +991,10 @@ export function StoryDrawer({
                   <textarea
                     id="drawer-req-when"
                     rows={2}
+                    readOnly={!canEdit}
                     value={story.whenTrigger ?? ''}
                     onChange={(e) =>
-                      store.updateStory(story.id, { whenTrigger: e.target.value })
+                      canEdit && store.updateStory(story.id, { whenTrigger: e.target.value })
                     }
                     placeholder="Describe the user action, system event, or API trigger..."
                     className="w-full px-3 py-2 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white leading-relaxed"
@@ -957,9 +1010,10 @@ export function StoryDrawer({
                   <textarea
                     id="drawer-req-then"
                     rows={2}
+                    readOnly={!canEdit}
                     value={story.thenOutcome ?? ''}
                     onChange={(e) =>
-                      store.updateStory(story.id, { thenOutcome: e.target.value })
+                      canEdit && store.updateStory(story.id, { thenOutcome: e.target.value })
                     }
                     placeholder="Describe the verifiable system behavior, output, or state change..."
                     className="w-full px-3 py-2 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white leading-relaxed"
@@ -972,8 +1026,9 @@ export function StoryDrawer({
                   <label className="w-16 text-xs font-medium text-slate-500 shrink-0">As a</label>
                   <input
                     type="text"
+                    readOnly={!canEdit}
                     value={story.asA}
-                    onChange={(e) => store.updateStory(story.id, { asA: e.target.value })}
+                    onChange={(e) => canEdit && store.updateStory(story.id, { asA: e.target.value })}
                     placeholder="e.g., B2B procurement buyer"
                     className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
                   />
@@ -982,8 +1037,11 @@ export function StoryDrawer({
                   <label className="w-16 text-xs font-medium text-slate-500 shrink-0">I want</label>
                   <input
                     type="text"
+                    readOnly={!canEdit}
                     value={story.iWant}
-                    onChange={(e) => store.updateStory(story.id, { iWant: e.target.value })}
+                    onChange={(e) =>
+                      canEdit && store.updateStory(story.id, { iWant: e.target.value })
+                    }
                     placeholder="e.g., to preview itemized regional tax before paying"
                     className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
                   />
@@ -992,8 +1050,11 @@ export function StoryDrawer({
                   <label className="w-16 text-xs font-medium text-slate-500 shrink-0">So that</label>
                   <input
                     type="text"
+                    readOnly={!canEdit}
                     value={story.soThat}
-                    onChange={(e) => store.updateStory(story.id, { soThat: e.target.value })}
+                    onChange={(e) =>
+                      canEdit && store.updateStory(story.id, { soThat: e.target.value })
+                    }
                     placeholder="e.g., invoice totals match internal purchase approvals"
                     className="flex-1 px-3 py-1.5 text-xs text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
                   />
@@ -1007,8 +1068,11 @@ export function StoryDrawer({
               </label>
               <textarea
                 rows={3}
+                readOnly={!canEdit}
                 value={story.description}
-                onChange={(e) => store.updateStory(story.id, { description: e.target.value })}
+                onChange={(e) =>
+                  canEdit && store.updateStory(story.id, { description: e.target.value })
+                }
                 placeholder="Capture edge cases, dependencies, API contracts, or rollout constraints..."
                 className="w-full px-3 py-2 text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white leading-relaxed"
               />
@@ -1103,12 +1167,13 @@ export function StoryDrawer({
                         <select
                           aria-label={`Status for dependency ${dep.code}`}
                           value={dep.status}
+                          disabled={!canEdit}
                           onChange={(e) =>
                             store.updateDependency(dep.id, {
                               status: e.target.value as DependencyStatus,
                             })
                           }
-                          className={`text-xs font-medium bg-white border border-slate-200 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-brand-600 ${depStatus.textClass}`}
+                          className={`text-xs font-medium bg-white border border-slate-200 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-brand-600 disabled:opacity-80 ${depStatus.textClass}`}
                         >
                           {(Object.keys(DEPENDENCY_STATUS_META) as DependencyStatus[]).map((k) => (
                             <option key={k} value={k} className="text-slate-900">
@@ -1116,15 +1181,17 @@ export function StoryDrawer({
                             </option>
                           ))}
                         </select>
-                        <button
-                          type="button"
-                          onClick={() => store.toggleStoryDependencyLink(story.id, dep.id)}
-                          className="p-1 text-slate-400 hover:text-red-600 rounded"
-                          title={`Unlink ${dep.code}`}
-                          aria-label={`Unlink ${dep.code}`}
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
+                        {canEdit && (
+                          <button
+                            type="button"
+                            onClick={() => store.toggleStoryDependencyLink(story.id, dep.id)}
+                            className="p-1 text-slate-400 hover:text-red-600 rounded"
+                            title={`Unlink ${dep.code}`}
+                            aria-label={`Unlink ${dep.code}`}
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -1132,7 +1199,7 @@ export function StoryDrawer({
               </div>
             )}
 
-            {unlinkedDependencies.length > 0 && (
+            {canEdit && unlinkedDependencies.length > 0 && (
               <div className="flex items-center gap-2">
                 <select
                   aria-label="Link an existing dependency to this story"
@@ -1163,7 +1230,9 @@ export function StoryDrawer({
                   Acceptance Criteria
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Drag to prioritize verification order · Click text to edit inline
+                  {canEdit
+                    ? 'Drag to prioritize verification order · Click text to edit inline'
+                    : 'Verification checklist for this requirement'}
                 </p>
               </div>
               <span className="text-xs font-mono tabular-nums text-slate-600">
@@ -1186,6 +1255,7 @@ export function StoryDrawer({
                       <SortableCriterionItem
                         key={criterion.id}
                         criterion={criterion}
+                        canEdit={canEdit}
                         onToggle={() =>
                           store.updateAcceptanceCriterion(story.id, criterion.id, {
                             verified: !criterion.verified,
@@ -1202,22 +1272,24 @@ export function StoryDrawer({
               </DndContext>
             )}
 
-            <form onSubmit={handleAddCriterion} className="flex gap-2">
-              <input
-                type="text"
-                value={newCriterion}
-                onChange={(e) => setNewCriterion(e.target.value)}
-                placeholder="Given ..., when ..., then ..."
-                className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
-              />
-              <button
-                type="submit"
-                disabled={!newCriterion.trim()}
-                className="px-3.5 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-40 rounded-lg whitespace-nowrap shrink-0"
-              >
-                Add Criterion
-              </button>
-            </form>
+            {canEdit && (
+              <form onSubmit={handleAddCriterion} className="flex gap-2">
+                <input
+                  type="text"
+                  value={newCriterion}
+                  onChange={(e) => setNewCriterion(e.target.value)}
+                  placeholder="Given ..., when ..., then ..."
+                  className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
+                />
+                <button
+                  type="submit"
+                  disabled={!newCriterion.trim()}
+                  className="px-3.5 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-40 rounded-lg whitespace-nowrap shrink-0"
+                >
+                  Add Criterion
+                </button>
+              </form>
+            )}
           </div>
 
           {/* Tasks & Subtasks (Nested Drag-and-Drop Sortable) */}
@@ -1228,7 +1300,9 @@ export function StoryDrawer({
                   Tasks &amp; Subtasks
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Drag tasks or subtasks to sequence execution order
+                  {canEdit
+                    ? 'Drag tasks or subtasks to sequence execution order'
+                    : 'Implementation breakdown for this requirement'}
                 </p>
               </div>
               <span className="text-xs font-mono tabular-nums text-slate-600">
@@ -1254,6 +1328,7 @@ export function StoryDrawer({
                         task={task}
                         members={store.db.teamMembers}
                         store={store}
+                        canEdit={canEdit}
                       />
                     ))}
                   </div>
@@ -1261,34 +1336,36 @@ export function StoryDrawer({
               </DndContext>
             )}
 
-            <form onSubmit={handleAddTask} className="flex flex-wrap sm:flex-nowrap gap-2 pt-1">
-              <input
-                type="text"
-                value={newTaskTitle}
-                onChange={(e) => setNewTaskTitle(e.target.value)}
-                placeholder="Add implementation task..."
-                className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
-              />
-              <div className="flex items-center gap-2 shrink-0">
+            {canEdit && (
+              <form onSubmit={handleAddTask} className="flex flex-wrap sm:flex-nowrap gap-2 pt-1">
                 <input
-                  type="number"
-                  min={0.5}
-                  max={80}
-                  step={0.5}
-                  value={newTaskHours}
-                  onChange={(e) => setNewTaskHours(e.target.value)}
-                  aria-label="Task estimate hours"
-                  className="w-16 px-2 py-2 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                  type="text"
+                  value={newTaskTitle}
+                  onChange={(e) => setNewTaskTitle(e.target.value)}
+                  placeholder="Add implementation task..."
+                  className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white"
                 />
-                <button
-                  type="submit"
-                  disabled={!newTaskTitle.trim()}
-                  className="px-3.5 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-40 rounded-lg whitespace-nowrap shrink-0"
-                >
-                  Add Task
-                </button>
-              </div>
-            </form>
+                <div className="flex items-center gap-2 shrink-0">
+                  <input
+                    type="number"
+                    min={0.5}
+                    max={80}
+                    step={0.5}
+                    value={newTaskHours}
+                    onChange={(e) => setNewTaskHours(e.target.value)}
+                    aria-label="Task estimate hours"
+                    className="w-16 px-2 py-2 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!newTaskTitle.trim()}
+                    className="px-3.5 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-40 rounded-lg whitespace-nowrap shrink-0"
+                  >
+                    Add Task
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       </div>

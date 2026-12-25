@@ -1,4 +1,13 @@
-import { Database, FolderPlus, Menu, Plus, RotateCcw, Undo2 } from 'lucide-react';
+import {
+  Database,
+  FolderPlus,
+  Lock,
+  LogOut,
+  Menu,
+  Plus,
+  RotateCcw,
+  Undo2,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Avatar } from './components/Avatar';
 import { BacklogView } from './components/BacklogView';
@@ -7,6 +16,7 @@ import { CsvImportModal, CsvImportTarget } from './components/CsvImportModal';
 import { DashboardView } from './components/DashboardView';
 import { DependenciesView } from './components/DependenciesView';
 import { KanbanBoardView } from './components/KanbanBoardView';
+import { LoginPage } from './components/LoginPage';
 import { CreateProjectModal, CreateStoryModal, ReleaseModal } from './components/Modals';
 import { PortfolioView } from './components/PortfolioView';
 import { ReleaseCalendarView } from './components/ReleaseCalendarView';
@@ -16,8 +26,9 @@ import { Sidebar } from './components/Sidebar';
 import { StoryDrawer } from './components/StoryDrawer';
 import { TeamAndDataView } from './components/TeamAndDataView';
 import { UndoRedoControls } from './components/UndoRedoControls';
+import { useAuth } from './hooks/useAuth';
 import { useWorkspaceStore } from './store/useWorkspaceStore';
-import { Release, WorkspaceView } from './types/requirements';
+import { Release, USER_ACCESS_ROLE_META, WorkspaceView } from './types/requirements';
 
 interface AppToast {
   message: string;
@@ -35,11 +46,11 @@ const VIEW_LABELS: Record<WorkspaceView, string> = {
   releases: 'Release Planner',
   calendar: 'Release Calendar',
   timeline: 'Timeline',
-  team: 'Team & Database',
+  team: 'Users & Database',
 };
 
 export default function App() {
-  const store = useWorkspaceStore();
+  const auth = useAuth();
 
   const [activeView, setActiveView] = useState<WorkspaceView>('dashboard');
   const [releaseFilter, setReleaseFilter] = useState<string>('all');
@@ -58,8 +69,43 @@ export default function App() {
   const [csvImportTarget, setCsvImportTarget] = useState<CsvImportTarget>('stories');
   const [toast, setToast] = useState<AppToast | null>(null);
 
+  const handlePermissionError = useCallback((message: string) => {
+    setToast({ message, tone: 'history' });
+  }, []);
+
+  const handleAuthExpired = useCallback(() => {
+    setSelectedStoryId(null);
+    setCreateStoryOpen(false);
+    setReleaseModalOpen(false);
+    setProjectModalOpen(false);
+    setCsvImportOpen(false);
+    void auth.logout();
+  }, [auth.logout]);
+
+  const store = useWorkspaceStore({
+    token: auth.token,
+    user: auth.user,
+    onUserUpdated: auth.updateCurrentUser,
+    onAuthExpired: handleAuthExpired,
+    onPermissionError: handlePermissionError,
+  });
+
+  const handleSignOut = useCallback(async () => {
+    setSelectedStoryId(null);
+    setCreateStoryOpen(false);
+    setReleaseModalOpen(false);
+    setProjectModalOpen(false);
+    setCsvImportOpen(false);
+    setReleaseFilter('all');
+    setDependencyReleaseFilter('all');
+    setActiveView('dashboard');
+    setToast(null);
+    await auth.logout();
+  }, [auth.logout]);
+
   const handleUndo = useCallback(
     (steps = 1) => {
+      if (store.isReadOnly) return;
       const res = store.undo(steps);
       if (!res) return;
       const msg =
@@ -84,11 +130,12 @@ export default function App() {
         },
       });
     },
-    [store.undo, store.redo]
+    [store.isReadOnly, store.undo, store.redo]
   );
 
   const handleRedo = useCallback(
     (steps = 1) => {
+      if (store.isReadOnly) return;
       const res = store.redo(steps);
       if (!res) return;
       const msg =
@@ -113,11 +160,12 @@ export default function App() {
         },
       });
     },
-    [store.redo, store.undo]
+    [store.isReadOnly, store.redo, store.undo]
   );
 
   // Global keyboard shortcuts for Undo (Cmd/Ctrl+Z) and Redo (Cmd/Ctrl+Shift+Z or Ctrl+Y)
   useEffect(() => {
+    if (!auth.isAuthenticated || store.isReadOnly) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -145,13 +193,76 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [store.canUndo, store.canRedo, handleUndo, handleRedo]);
+  }, [auth.isAuthenticated, store.isReadOnly, store.canUndo, store.canRedo, handleUndo, handleRedo]);
 
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(null), 4500);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  const handleDeleteAllActiveProjects = useCallback(() => {
+    if (!store.canDeleteAllProjects) return;
+    const res = store.deleteAllProjects();
+    if (!res.ok) return;
+    setReleaseFilter('all');
+    setDependencyReleaseFilter('all');
+    setSelectedStoryId(null);
+    setToast({
+      message: `Deleted all ${res.deletedCount} active ${
+        res.deletedCount === 1 ? 'project' : 'projects'
+      }`,
+      tone: 'history',
+      actionLabel: 'Undo',
+      onAction: () => handleUndo(1),
+    });
+  }, [store.canDeleteAllProjects, store.deleteAllProjects, handleUndo]);
+
+  // Initial auth status check
+  if (auth.loading) {
+    return (
+      <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6">
+        <div className="bg-white rounded-lg px-4 py-2.5 flex items-center gap-2.5">
+          <TenicaLogo className="h-6 w-auto" />
+          <span className="h-4 w-px bg-slate-200" aria-hidden="true" />
+          <span className="font-display text-sm font-bold text-slate-900">ProjForge</span>
+        </div>
+        <p className="mt-4 text-xs text-neutral-400">Checking workspace authentication...</p>
+      </div>
+    );
+  }
+
+  // Require login or first-run admin setup
+  if (!auth.isAuthenticated || !auth.user) {
+    return (
+      <LoginPage
+        setupRequired={auth.setupRequired}
+        loading={auth.loading}
+        connectionError={auth.connectionError}
+        onSetupAdmin={auth.setupAdmin}
+        onLogin={auth.login}
+        onRetryConnection={auth.refreshStatus}
+      />
+    );
+  }
+
+  // Wait for authorized workspace hydration before rendering empty states
+  if (store.isHydrating) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col items-center justify-center p-6">
+        <div className="inline-flex items-center gap-2.5">
+          <TenicaLogo className="h-7 w-auto" />
+          <span className="h-5 w-px bg-slate-200" aria-hidden="true" />
+          <span className="font-display text-sm font-bold text-slate-900">ProjForge</span>
+        </div>
+        <p className="mt-3 text-xs text-slate-500">
+          Loading authorized projects for {auth.user.name}...
+        </p>
+      </div>
+    );
+  }
+
+  const roleMeta = USER_ACCESS_ROLE_META[auth.user.accessRole];
 
   const selectedStory = selectedStoryId
     ? store.projectStories.find((s) => s.id === selectedStoryId) ?? null
@@ -168,42 +279,30 @@ export default function App() {
   };
 
   const handleOpenCreateStory = (defaultReleaseId: string | null = null) => {
+    if (!store.canEditActiveProject) return;
     setCreateStoryReleaseId(defaultReleaseId);
     setCreateStoryOpen(true);
   };
 
   const handleOpenNewRelease = (defaultDate: string | null = null) => {
+    if (!store.canEditActiveProject) return;
     setEditingRelease(null);
     setReleaseDefaultDate(defaultDate);
     setReleaseModalOpen(true);
   };
 
   const handleEditRelease = (release: Release) => {
+    if (!store.canEditActiveProject) return;
     setEditingRelease(release);
     setReleaseDefaultDate(null);
     setReleaseModalOpen(true);
   };
 
   const handleOpenCsvImport = (target: CsvImportTarget) => {
+    if (!store.canEditActiveProject) return;
     setCsvImportTarget(target);
     setCsvImportOpen(true);
   };
-
-  const handleDeleteAllActiveProjects = useCallback(() => {
-    const res = store.deleteAllProjects();
-    if (!res.ok) return;
-    setReleaseFilter('all');
-    setDependencyReleaseFilter('all');
-    setSelectedStoryId(null);
-    setToast({
-      message: `Deleted all ${res.deletedCount} active ${
-        res.deletedCount === 1 ? 'project' : 'projects'
-      }`,
-      tone: 'history',
-      actionLabel: 'Undo',
-      onAction: () => handleUndo(1),
-    });
-  }, [store.deleteAllProjects, handleUndo]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">
@@ -212,7 +311,11 @@ export default function App() {
         projects={store.db.projects}
         activeProject={store.activeProject}
         teamMembers={store.db.teamMembers}
+        canCreateProject={store.canCreateProject}
+        canEditActiveProject={store.canEditActiveProject}
+        canEditActiveProjectSettings={store.permissions.canEditActiveProjectSettings}
         canDeleteActiveProject={store.canDeleteActiveProject}
+        canDeleteAllProjects={store.canDeleteAllProjects}
         releases={store.projectReleases}
         stories={store.projectStories}
         dependencies={store.projectDependencies}
@@ -227,10 +330,11 @@ export default function App() {
           setSelectedStoryId(null);
         }}
         onUpdateProject={(patch) => {
-          if (!store.activeProject) return;
+          if (!store.activeProject || !store.permissions.canEditActiveProjectSettings) return;
           store.updateProject(store.activeProject.id, patch);
         }}
         onDeleteProject={(projectId) => {
+          if (!store.canDeleteActiveProject) return;
           const target = store.db.projects.find((p) => p.id === projectId);
           const res = store.deleteProject(projectId);
           if (res.ok) {
@@ -248,7 +352,9 @@ export default function App() {
           }
         }}
         onDeleteAllProjects={handleDeleteAllActiveProjects}
-        onOpenNewProject={() => setProjectModalOpen(true)}
+        onOpenNewProject={() => {
+          if (store.canCreateProject) setProjectModalOpen(true);
+        }}
         onSelectView={(view) => {
           if (view === 'dependencies') {
             setDependencyReleaseFilter('all');
@@ -288,7 +394,7 @@ export default function App() {
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
               <span className="text-slate-500 truncate max-w-[160px] sm:max-w-xs">
                 {activeView === 'portfolio'
-                  ? 'All Projects'
+                  ? 'Assigned Projects'
                   : store.activeProject?.name ??
                     (activeView === 'team' ? 'Workspace' : 'No Active Project')}
               </span>
@@ -301,29 +407,39 @@ export default function App() {
             </nav>
           </div>
 
-          {/* Undo/Redo + Primary Action + Active Member */}
+          {/* Undo/Redo + Primary Action + Authenticated User + Sign Out */}
           <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-            <UndoRedoControls
-              canUndo={store.canUndo}
-              canRedo={store.canRedo}
-              undoCount={store.undoCount}
-              redoCount={store.redoCount}
-              lastUndoLabel={store.lastUndoLabel}
-              nextRedoLabel={store.nextRedoLabel}
-              undoHistory={store.undoHistory}
-              redoHistory={store.redoHistory}
-              onUndo={handleUndo}
-              onRedo={handleRedo}
-              onClearHistory={() => {
-                store.clearHistory();
-                setToast({
-                  message: 'Cleared local undo and redo history',
-                  tone: 'history',
-                });
-              }}
-            />
+            {store.isReadOnly ? (
+              <span
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 whitespace-nowrap"
+                title="Your role allows viewing assigned projects only"
+              >
+                <Lock className="w-3.5 h-3.5 text-slate-400" />
+                Read Only
+              </span>
+            ) : (
+              <UndoRedoControls
+                canUndo={store.canUndo}
+                canRedo={store.canRedo}
+                undoCount={store.undoCount}
+                redoCount={store.redoCount}
+                lastUndoLabel={store.lastUndoLabel}
+                nextRedoLabel={store.nextRedoLabel}
+                undoHistory={store.undoHistory}
+                redoHistory={store.redoHistory}
+                onUndo={handleUndo}
+                onRedo={handleRedo}
+                onClearHistory={() => {
+                  store.clearHistory();
+                  setToast({
+                    message: 'Cleared undo and redo history',
+                    tone: 'history',
+                  });
+                }}
+              />
+            )}
 
-            {store.activeProject ? (
+            {store.activeProject && store.canEditActiveProject ? (
               <button
                 type="button"
                 onClick={() =>
@@ -338,7 +454,7 @@ export default function App() {
                 <Plus className="w-4 h-4" />
                 New Requirement
               </button>
-            ) : (
+            ) : !store.activeProject && store.canCreateProject ? (
               <button
                 type="button"
                 onClick={() => setProjectModalOpen(true)}
@@ -347,16 +463,36 @@ export default function App() {
                 <FolderPlus className="w-4 h-4" />
                 New Project
               </button>
-            )}
+            ) : null}
 
-            <button
-              type="button"
-              onClick={() => setActiveView('team')}
-              className="hidden sm:inline-flex items-center gap-2 pl-2.5 border-l border-slate-200 hover:opacity-80 transition-opacity"
-              title={`Signed in locally as ${store.activeMember.name}`}
-            >
-              <Avatar member={store.activeMember} size="sm" showName />
-            </button>
+            <div className="flex items-center gap-2 pl-2.5 border-l border-slate-200">
+              <button
+                type="button"
+                onClick={() => setActiveView('team')}
+                className="hidden sm:inline-flex items-center gap-2 hover:opacity-80 transition-opacity text-left"
+                title={`Signed in as ${auth.user.name} (${roleMeta.label})`}
+              >
+                <Avatar member={store.activeMember} size="sm" />
+                <div className="leading-tight">
+                  <div className="text-xs font-semibold text-slate-900 max-w-[130px] truncate">
+                    {auth.user.name}
+                  </div>
+                  <div className={`text-[11px] font-medium ${roleMeta.textClass}`}>
+                    {roleMeta.label}
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors whitespace-nowrap"
+                title="Sign out"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">Sign Out</span>
+              </button>
+            </div>
           </div>
         </header>
 
@@ -407,22 +543,25 @@ export default function App() {
                 <FolderPlus className="w-5 h-5" />
               </div>
               <h1 className="mt-4 font-display text-xl font-bold tracking-tight text-slate-900">
-                No active projects
+                {store.canCreateProject ? 'No active projects' : 'No assigned projects'}
               </h1>
               <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                All projects have been deleted from this workspace. Create a new project to begin
-                tracking requirements, releases, and dependencies, or restore a previous state.
+                {store.canCreateProject
+                  ? 'There are currently no active projects in your view. Create a new project to begin tracking requirements, releases, and dependencies.'
+                  : 'No projects are currently assigned to your account. Contact an Administrator to assign you to one or more projects.'}
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setProjectModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors whitespace-nowrap"
-                >
-                  <FolderPlus className="w-4 h-4" />
-                  Create Project
-                </button>
-                {store.canUndo && (
+                {store.canCreateProject && (
+                  <button
+                    type="button"
+                    onClick={() => setProjectModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    <FolderPlus className="w-4 h-4" />
+                    Create Project
+                  </button>
+                )}
+                {store.canUndo && !store.isReadOnly && (
                   <button
                     type="button"
                     onClick={() => handleUndo(1)}
@@ -432,27 +571,29 @@ export default function App() {
                     Undo Deletion
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    store.resetDatabase();
-                    setToast({
-                      message: 'Restored sample projects to workspace',
-                      tone: 'success',
-                    });
-                  }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  Restore Sample Projects
-                </button>
+                {store.permissions.canResetWorkspace && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      store.resetDatabase();
+                      setToast({
+                        message: 'Restored sample projects to workspace',
+                        tone: 'success',
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Restore Sample Projects
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setActiveView('team')}
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg transition-colors whitespace-nowrap"
                 >
                   <Database className="w-3.5 h-3.5" />
-                  Team &amp; Database
+                  Users &amp; Database
                 </button>
               </div>
             </section>
@@ -495,8 +636,12 @@ export default function App() {
                     setDependencyReleaseFilter(releaseId);
                     setActiveView('dependencies');
                   }}
-                  onOpenNewProject={() => setProjectModalOpen(true)}
-                  onDeleteAllProjects={handleDeleteAllActiveProjects}
+                  onOpenNewProject={
+                    store.canCreateProject ? () => setProjectModalOpen(true) : undefined
+                  }
+                  onDeleteAllProjects={
+                    store.canDeleteAllProjects ? handleDeleteAllActiveProjects : undefined
+                  }
                 />
               )}
 
@@ -574,12 +719,16 @@ export default function App() {
               {activeView === 'team' && (
                 <TeamAndDataView
                   store={store}
+                  auth={auth}
+                  onSignOut={handleSignOut}
                   onProjectDeleted={() => {
                     setReleaseFilter('all');
                     setDependencyReleaseFilter('all');
                     setSelectedStoryId(null);
                   }}
-                  onOpenNewProject={() => setProjectModalOpen(true)}
+                  onOpenNewProject={() => {
+                    if (store.canCreateProject) setProjectModalOpen(true);
+                  }}
                   onOpenCsvImport={handleOpenCsvImport}
                 />
               )}
@@ -597,69 +746,78 @@ export default function App() {
       />
 
       {/* Modals */}
-      <CreateStoryModal
-        open={createStoryOpen}
-        releases={store.projectReleases}
-        members={store.db.teamMembers}
-        existingDomains={store.projectDomainHierarchy.groups.map((g) => ({
-          name: g.domain,
-          seq: g.domainSeq,
-        }))}
-        defaultAssigneeId={store.activeMember.id}
-        defaultReleaseId={createStoryReleaseId}
-        onClose={() => setCreateStoryOpen(false)}
-        onSubmit={(input) => {
-          if (!store.activeProject) return;
-          const created = store.createStory(store.activeProject.id, input);
-          if (created) {
-            setSelectedStoryId(created.id);
-          }
-        }}
-      />
+      {store.canEditActiveProject && (
+        <CreateStoryModal
+          open={createStoryOpen}
+          releases={store.projectReleases}
+          members={store.db.teamMembers}
+          existingDomains={store.projectDomainHierarchy.groups.map((g) => ({
+            name: g.domain,
+            seq: g.domainSeq,
+          }))}
+          defaultAssigneeId={store.activeMember.id}
+          defaultReleaseId={createStoryReleaseId}
+          onClose={() => setCreateStoryOpen(false)}
+          onSubmit={(input) => {
+            if (!store.activeProject) return;
+            const created = store.createStory(store.activeProject.id, input);
+            if (created) {
+              setSelectedStoryId(created.id);
+            }
+          }}
+        />
+      )}
 
-      <ReleaseModal
-        open={releaseModalOpen}
-        editingRelease={editingRelease}
-        defaultDate={releaseDefaultDate}
-        onClose={() => setReleaseModalOpen(false)}
-        onSubmit={(input) => {
-          if (editingRelease) {
-            store.updateRelease(editingRelease.id, input);
-          } else if (store.activeProject) {
-            store.createRelease(store.activeProject.id, input);
-          }
-        }}
-        onDelete={(releaseId) => {
-          store.deleteRelease(releaseId);
-          if (releaseFilter === releaseId) {
+      {store.canEditActiveProject && (
+        <ReleaseModal
+          open={releaseModalOpen}
+          editingRelease={editingRelease}
+          defaultDate={releaseDefaultDate}
+          onClose={() => setReleaseModalOpen(false)}
+          onSubmit={(input) => {
+            if (editingRelease) {
+              store.updateRelease(editingRelease.id, input);
+            } else if (store.activeProject) {
+              store.createRelease(store.activeProject.id, input);
+            }
+          }}
+          onDelete={(releaseId) => {
+            store.deleteRelease(releaseId);
+            if (releaseFilter === releaseId) {
+              setReleaseFilter('all');
+            }
+            if (dependencyReleaseFilter === releaseId) {
+              setDependencyReleaseFilter('all');
+            }
+          }}
+        />
+      )}
+
+      {store.canCreateProject && (
+        <CreateProjectModal
+          open={projectModalOpen}
+          members={store.db.teamMembers}
+          defaultOwnerId={store.activeMember.id}
+          onClose={() => setProjectModalOpen(false)}
+          onSubmit={(name, key, description, ownerId, alternateOwnerId) => {
+            store.createProject(name, key, description, ownerId, alternateOwnerId);
             setReleaseFilter('all');
-          }
-          if (dependencyReleaseFilter === releaseId) {
             setDependencyReleaseFilter('all');
-          }
-        }}
-      />
+            setSelectedStoryId(null);
+          }}
+        />
+      )}
 
-      <CreateProjectModal
-        open={projectModalOpen}
-        members={store.db.teamMembers}
-        defaultOwnerId={store.activeMember.id}
-        onClose={() => setProjectModalOpen(false)}
-        onSubmit={(name, key, description, ownerId, alternateOwnerId) => {
-          store.createProject(name, key, description, ownerId, alternateOwnerId);
-          setReleaseFilter('all');
-          setDependencyReleaseFilter('all');
-          setSelectedStoryId(null);
-        }}
-      />
-
-      <CsvImportModal
-        open={csvImportOpen}
-        initialTarget={csvImportTarget}
-        store={store}
-        onClose={() => setCsvImportOpen(false)}
-        onImported={(msg) => setToast({ message: msg, tone: 'success' })}
-      />
+      {store.canEditActiveProject && (
+        <CsvImportModal
+          open={csvImportOpen}
+          initialTarget={csvImportTarget}
+          store={store}
+          onClose={() => setCsvImportOpen(false)}
+          onImported={(msg) => setToast({ message: msg, tone: 'success' })}
+        />
+      )}
     </div>
   );
 }
+

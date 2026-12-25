@@ -29,7 +29,11 @@ interface SidebarProps {
   projects: Project[];
   activeProject: Project | null;
   teamMembers: TeamMember[];
+  canCreateProject: boolean;
+  canEditActiveProject: boolean;
+  canEditActiveProjectSettings: boolean;
   canDeleteActiveProject: boolean;
+  canDeleteAllProjects: boolean;
   releases: Release[];
   stories: UserStory[];
   dependencies: DependencyItem[];
@@ -57,7 +61,11 @@ export function Sidebar({
   projects,
   activeProject,
   teamMembers,
+  canCreateProject,
+  canEditActiveProject,
+  canEditActiveProjectSettings,
   canDeleteActiveProject,
+  canDeleteAllProjects,
   releases,
   stories,
   dependencies,
@@ -111,7 +119,7 @@ export function Sidebar({
     : null;
 
   const startEditingProject = () => {
-    if (!activeProject) return;
+    if (!activeProject || !canEditActiveProjectSettings) return;
     setDraftName(activeProject.name);
     setDraftKey(activeProject.key);
     setDraftDescription(activeProject.description);
@@ -163,7 +171,7 @@ export function Sidebar({
     { id: 'kanban', label: 'Kanban Board', icon: Columns3, count: stories.length },
     { id: 'timeline', label: 'Timeline', icon: GanttChart },
     { id: 'portfolio', label: 'Portfolio & Workload', icon: Briefcase, count: projects.length },
-    { id: 'team', label: 'Team & Database', icon: Database },
+    { id: 'team', label: 'Users & Database', icon: Database },
   ];
 
   const sidebarContent = (
@@ -205,7 +213,7 @@ export function Sidebar({
             Active Project
           </label>
           <div className="flex items-center gap-2 shrink-0">
-            {activeProject && (
+            {activeProject && canEditActiveProjectSettings && (
               <button
                 type="button"
                 onClick={startEditingProject}
@@ -216,17 +224,19 @@ export function Sidebar({
                 Edit
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                onOpenNewProject();
-                onCloseMobile();
-              }}
-              className="inline-flex items-center gap-1 text-xs font-medium text-brand-400 hover:text-brand-300 whitespace-nowrap shrink-0 transition-colors"
-            >
-              <FolderPlus className="w-3.5 h-3.5" />
-              New
-            </button>
+            {canCreateProject && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenNewProject();
+                  onCloseMobile();
+                }}
+                className="inline-flex items-center gap-1 text-xs font-medium text-brand-400 hover:text-brand-300 whitespace-nowrap shrink-0 transition-colors"
+              >
+                <FolderPlus className="w-3.5 h-3.5" />
+                New
+              </button>
+            )}
           </div>
         </div>
 
@@ -417,7 +427,7 @@ export function Sidebar({
                   </div>
                 </div>
 
-                {projects.length > 1 && (
+                {canDeleteAllProjects && projects.length > 1 && (
                   <div className="pt-2 border-t border-neutral-800 flex items-center justify-between gap-1.5">
                     {confirmDeleteAll ? (
                       <div className="flex items-center justify-between w-full gap-1.5">
@@ -464,22 +474,28 @@ export function Sidebar({
               </div>
             ) : (
               <div className="mt-2 space-y-1.5">
-                <button
-                  type="button"
-                  onClick={startEditingProject}
-                  className="w-full text-left group rounded-md px-1 -mx-1 py-0.5 hover:bg-neutral-900 transition-colors"
-                  title="Click to edit active project details"
-                >
-                  {activeProject.description ? (
-                    <p className="text-xs text-neutral-300 group-hover:text-white leading-relaxed line-clamp-3">
-                      {activeProject.description}
-                    </p>
-                  ) : (
-                    <p className="text-xs text-neutral-500 group-hover:text-neutral-300 italic">
-                      Add project description...
-                    </p>
-                  )}
-                </button>
+                {canEditActiveProjectSettings ? (
+                  <button
+                    type="button"
+                    onClick={startEditingProject}
+                    className="w-full text-left group rounded-md px-1 -mx-1 py-0.5 hover:bg-neutral-900 transition-colors"
+                    title="Click to edit active project details"
+                  >
+                    {activeProject.description ? (
+                      <p className="text-xs text-neutral-300 group-hover:text-white leading-relaxed line-clamp-3">
+                        {activeProject.description}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-neutral-500 group-hover:text-neutral-300 italic">
+                        Add project description...
+                      </p>
+                    )}
+                  </button>
+                ) : activeProject.description ? (
+                  <p className="text-xs text-neutral-300 leading-relaxed line-clamp-3">
+                    {activeProject.description}
+                  </p>
+                ) : null}
                 <div className="text-[11px] text-neutral-400 leading-snug">
                   <span>
                     Owner:{' '}
@@ -501,19 +517,23 @@ export function Sidebar({
         ) : (
           <div className="rounded-lg bg-neutral-900 border border-neutral-800 p-3 space-y-2.5">
             <p className="text-xs text-neutral-300">
-              No active projects in this workspace.
+              {canCreateProject
+                ? 'No active projects in this workspace.'
+                : 'No projects assigned to your account.'}
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                onOpenNewProject();
-                onCloseMobile();
-              }}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-brand-600 hover:bg-brand-500 rounded-md transition-colors"
-            >
-              <FolderPlus className="w-3.5 h-3.5" />
-              Create Project
-            </button>
+            {canCreateProject && (
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenNewProject();
+                  onCloseMobile();
+                }}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-brand-600 hover:bg-brand-500 rounded-md transition-colors"
+              >
+                <FolderPlus className="w-3.5 h-3.5" />
+                Create Project
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -567,7 +587,7 @@ export function Sidebar({
       <div className="px-4 py-4 bg-black border-t border-neutral-800 flex-1 overflow-y-auto [color-scheme:dark]">
         <div className="flex items-center justify-between mb-2.5">
           <span className="text-xs font-medium text-neutral-400">Releases</span>
-          {activeProject && (
+          {activeProject && canEditActiveProject && (
             <button
               type="button"
               onClick={() => {
@@ -585,7 +605,9 @@ export function Sidebar({
 
         {!activeProject ? (
           <p className="text-xs text-neutral-500 py-2">
-            Create a project to schedule releases.
+            {canCreateProject
+              ? 'Create a project to schedule releases.'
+              : 'No releases available.'}
           </p>
         ) : releases.length === 0 ? (
           <p className="text-xs text-neutral-500 py-2">

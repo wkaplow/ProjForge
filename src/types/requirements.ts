@@ -59,6 +59,54 @@ export interface AuditEntry {
   summary: string;
 }
 
+export type UserAccessRole =
+  | 'administrator'
+  | 'project_owner'
+  | 'developer'
+  | 'read_only';
+
+export const USER_ACCESS_ROLE_META: Record<
+  UserAccessRole,
+  { label: string; shortLabel: string; description: string; textClass: string }
+> = {
+  administrator: {
+    label: 'Administrator',
+    shortLabel: 'Admin',
+    description: 'Full access to make any change to any project and manage user accounts.',
+    textClass: 'text-brand-700',
+  },
+  project_owner: {
+    label: 'Project Owner',
+    shortLabel: 'Owner',
+    description: 'Can view and make any change to assigned projects, including deleting them.',
+    textClass: 'text-slate-900',
+  },
+  developer: {
+    label: 'Developer',
+    shortLabel: 'Dev',
+    description: 'Can view and edit assigned projects, but cannot delete projects.',
+    textClass: 'text-blue-700',
+  },
+  read_only: {
+    label: 'Read Only',
+    shortLabel: 'Read Only',
+    description: 'Can view assigned projects and export reports without making changes.',
+    textClass: 'text-slate-500',
+  },
+};
+
+export interface AuthUser {
+  id: string;
+  memberId: string;
+  email: string;
+  name: string;
+  jobTitle: string;
+  accessRole: UserAccessRole;
+  assignedProjectIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -77,6 +125,7 @@ export interface TeamMember {
   email: string;
   avatarUrl: string;
   initials: string;
+  accessRole?: UserAccessRole;
 }
 
 export interface Release {

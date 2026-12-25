@@ -293,7 +293,7 @@ export function PortfolioView({
             {portfolioStats.projectCount} {portfolioStats.projectCount === 1 ? 'project' : 'projects'} ·{' '}
             {store.db.teamMembers.length} team members
           </div>
-          {onDeleteAllProjects && portfolioStats.projectCount > 0 && (
+          {store.canDeleteAllProjects && onDeleteAllProjects && portfolioStats.projectCount > 0 && (
             confirmDeleteAll ? (
               <div className="flex items-center gap-1.5">
                 <span className="text-xs font-medium text-red-700">
@@ -650,12 +650,16 @@ export function PortfolioView({
                 <tr>
                   <td colSpan={6} className="py-10 px-5 text-center">
                     <p className="text-sm font-medium text-slate-900">
-                      No active projects in this workspace
+                      {store.canCreateProject
+                        ? 'No active projects in this workspace'
+                        : 'No projects assigned to your account'}
                     </p>
                     <p className="text-xs text-slate-500 mt-1">
-                      Create a new project to start tracking releases, stories, and team workload.
+                      {store.canCreateProject
+                        ? 'Create a new project to start tracking releases, stories, and team workload.'
+                        : 'Contact an Administrator to assign you to one or more projects.'}
                     </p>
-                    {onOpenNewProject && (
+                    {store.canCreateProject && onOpenNewProject && (
                       <button
                         type="button"
                         onClick={onOpenNewProject}

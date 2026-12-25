@@ -375,29 +375,35 @@ export function DashboardView({
               Completion progress by milestone — click any release to inspect its requirements
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onOpenNewRelease}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg whitespace-nowrap shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            New Release
-          </button>
+          {store.canEditActiveProject && (
+            <button
+              type="button"
+              onClick={onOpenNewRelease}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              New Release
+            </button>
+          )}
         </div>
 
         {store.projectReleases.length === 0 ? (
           <div className="px-6 py-10 text-center">
             <p className="text-sm font-medium text-slate-900">No releases created yet</p>
             <p className="mt-1 text-xs text-slate-500">
-              Create your first release milestone to track scope, story points, and acceptance criteria readiness.
+              {store.canEditActiveProject
+                ? 'Create your first release milestone to track scope, story points, and acceptance criteria readiness.'
+                : 'No release milestones have been scheduled for this project yet.'}
             </p>
-            <button
-              type="button"
-              onClick={onOpenNewRelease}
-              className="mt-4 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
-            >
-              Create First Release
-            </button>
+            {store.canEditActiveProject && (
+              <button
+                type="button"
+                onClick={onOpenNewRelease}
+                className="mt-4 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
+              >
+                Create First Release
+              </button>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -660,7 +666,7 @@ export function DashboardView({
                 <p className="text-xs text-slate-600">
                   All active requirements are unblocked and properly scheduled.
                 </p>
-                {metrics.totalStories === 0 && (
+                {metrics.totalStories === 0 && store.canEditActiveProject && (
                   <button
                     type="button"
                     onClick={onOpenCreateStory}

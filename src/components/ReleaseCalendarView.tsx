@@ -222,6 +222,7 @@ function DraggableCalendarRelease({
   selected,
   wasDraggingRef,
   onSelect,
+  canEdit,
 }: {
   release: Release;
   pct: number;
@@ -229,9 +230,11 @@ function DraggableCalendarRelease({
   selected: boolean;
   wasDraggingRef: React.MutableRefObject<boolean>;
   onSelect: () => void;
+  canEdit: boolean;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: release.id,
+    disabled: !canEdit,
   });
 
   const meta = RELEASE_STATUS_META[release.status];
@@ -239,22 +242,30 @@ function DraggableCalendarRelease({
   return (
     <div
       ref={setNodeRef}
-      {...attributes}
-      {...listeners}
+      {...(canEdit ? attributes : {})}
+      {...(canEdit ? listeners : {})}
       onClick={(e) => {
         e.stopPropagation();
         if (wasDraggingRef.current) return;
         onSelect();
       }}
-      className={`group px-2 py-1.5 rounded-md border text-left transition-colors touch-none select-none cursor-grab active:cursor-grabbing ${statusBorderTint(
+      className={`group px-2 py-1.5 rounded-md border text-left transition-colors touch-none select-none ${
+        canEdit ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+      } ${statusBorderTint(
         release.status,
         selected
       )} ${isDragging ? 'opacity-30' : ''}`}
-      title={`${release.version} ${release.name} — Drag onto another day to reschedule`}
+      title={
+        canEdit
+          ? `${release.version} ${release.name} — Drag onto another day to reschedule`
+          : `${release.version} ${release.name}`
+      }
     >
       <div className="flex items-center justify-between gap-1 text-[11px]">
         <span className="inline-flex items-center gap-1 min-w-0 font-mono font-semibold text-slate-900">
-          <GripVertical className="w-3 h-3 text-slate-400 shrink-0 -ml-0.5" aria-hidden="true" />
+          {canEdit && (
+            <GripVertical className="w-3 h-3 text-slate-400 shrink-0 -ml-0.5" aria-hidden="true" />
+          )}
           <span className="truncate">{release.version}</span>
         </span>
         <span className="font-mono tabular-nums text-[10px] text-slate-600 shrink-0">
@@ -277,14 +288,17 @@ function DraggableCalendarDependency({
   releaseVersion,
   wasDraggingRef,
   onClick,
+  canEdit,
 }: {
   dep: DependencyItem;
   releaseVersion: string | null;
   wasDraggingRef: React.MutableRefObject<boolean>;
   onClick: () => void;
+  canEdit: boolean;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `dep:${dep.id}`,
+    disabled: !canEdit,
   });
 
   const meta = DEPENDENCY_STATUS_META[dep.status];
@@ -292,17 +306,23 @@ function DraggableCalendarDependency({
   return (
     <div
       ref={setNodeRef}
-      {...attributes}
-      {...listeners}
+      {...(canEdit ? attributes : {})}
+      {...(canEdit ? listeners : {})}
       onClick={(e) => {
         e.stopPropagation();
         if (wasDraggingRef.current) return;
         onClick();
       }}
-      className={`group px-2 py-1 rounded-md border border-dashed text-left transition-colors touch-none select-none cursor-grab active:cursor-grabbing ${dependencyBorderTint(
+      className={`group px-2 py-1 rounded-md border border-dashed text-left transition-colors touch-none select-none ${
+        canEdit ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+      } ${dependencyBorderTint(
         dep.status
       )} ${isDragging ? 'opacity-30' : ''}`}
-      title={`${dep.code}: ${dep.title} (${meta.label} · ${dep.ownerTeam}) — Drag onto another day to reschedule`}
+      title={
+        canEdit
+          ? `${dep.code}: ${dep.title} (${meta.label} · ${dep.ownerTeam}) — Drag onto another day to reschedule`
+          : `${dep.code}: ${dep.title} (${meta.label} · ${dep.ownerTeam})`
+      }
     >
       <div className="flex items-center justify-between gap-1 text-[10px]">
         <span className="inline-flex items-center gap-1 min-w-0 font-mono font-semibold text-slate-800">
@@ -342,6 +362,7 @@ function CalendarDayCell({
   onSelectRelease,
   onClickDependency,
   onCreateReleaseOnDate,
+  canEdit,
 }: {
   iso: string;
   day: number;
@@ -358,8 +379,9 @@ function CalendarDayCell({
   onSelectRelease: (releaseId: string) => void;
   onClickDependency: (dep: DependencyItem) => void;
   onCreateReleaseOnDate: (isoDate: string) => void;
+  canEdit: boolean;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: `day:${iso}` });
+  const { setNodeRef, isOver } = useDroppable({ id: `day:${iso}`, disabled: !canEdit });
 
   return (
     <div
@@ -392,15 +414,17 @@ function CalendarDayCell({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => onCreateReleaseOnDate(iso)}
-          className="opacity-0 group-hover/cell:opacity-100 focus:opacity-100 p-0.5 text-slate-400 hover:text-brand-600 rounded transition-opacity"
-          aria-label={`Schedule release on ${iso}`}
-          title={`Schedule release on ${iso}`}
-        >
-          <Plus className="w-3.5 h-3.5" />
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={() => onCreateReleaseOnDate(iso)}
+            className="opacity-0 group-hover/cell:opacity-100 focus:opacity-100 p-0.5 text-slate-400 hover:text-brand-600 rounded transition-opacity"
+            aria-label={`Schedule release on ${iso}`}
+            title={`Schedule release on ${iso}`}
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </button>
+        )}
       </div>
 
       <div className="space-y-1.5 flex-1">
@@ -415,6 +439,7 @@ function CalendarDayCell({
               selected={selectedReleaseId === rel.id}
               wasDraggingRef={wasDraggingRef}
               onSelect={() => onSelectRelease(rel.id)}
+              canEdit={canEdit}
             />
           );
         })}
@@ -426,6 +451,7 @@ function CalendarDayCell({
             releaseVersion={dep.releaseId ? releaseVersionById.get(dep.releaseId) ?? null : null}
             wasDraggingRef={wasDraggingRef}
             onClick={() => onClickDependency(dep)}
+            canEdit={canEdit}
           />
         ))}
       </div>
@@ -441,6 +467,7 @@ export function ReleaseCalendarView({
   onEditRelease,
   onCreateReleaseOnDate,
 }: ReleaseCalendarViewProps) {
+  const canEdit = store.canEditActiveProject;
   const todayIso = useMemo(() => {
     const now = new Date();
     return formatIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
@@ -559,6 +586,7 @@ export function ReleaseCalendarView({
   };
 
   const handleDragStart = (event: DragStartEvent) => {
+    if (!canEdit) return;
     wasDraggingRef.current = true;
     setDraggingId(String(event.active.id));
   };
@@ -570,7 +598,7 @@ export function ReleaseCalendarView({
       wasDraggingRef.current = false;
     }, 60);
 
-    if (!over) return;
+    if (!canEdit || !over) return;
     const overId = String(over.id);
     if (!overId.startsWith('day:')) return;
     const nextIsoDate = overId.replace('day:', '');
@@ -754,18 +782,20 @@ export function ReleaseCalendarView({
             Export HTML
           </button>
 
-          <button
-            type="button"
-            onClick={() =>
-              onCreateReleaseOnDate(
-                formatIsoDate(cursor.year, cursor.month, mode === 'week' ? cursor.day : 15)
-              )
-            }
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            New Release
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() =>
+                onCreateReleaseOnDate(
+                  formatIsoDate(cursor.year, cursor.month, mode === 'week' ? cursor.day : 15)
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              New Release
+            </button>
+          )}
         </div>
       </div>
 
@@ -898,6 +928,7 @@ export function ReleaseCalendarView({
                     onSelectRelease={(id) => setSelectedReleaseId(id)}
                     onClickDependency={handleClickDependency}
                     onCreateReleaseOnDate={onCreateReleaseOnDate}
+                    canEdit={canEdit}
                   />
                 ))}
               </div>
@@ -991,14 +1022,16 @@ export function ReleaseCalendarView({
                                 setSelectedReleaseId(dayReleases[0].id);
                               } else if (hasDeps) {
                                 handleClickDependency(dayDeps[0]);
-                              } else {
+                              } else if (canEdit) {
                                 onCreateReleaseOnDate(cell.iso);
                               }
                             }}
                             title={
                               tooltipParts.length > 0
                                 ? tooltipParts.join(' · ')
-                                : `Schedule release on ${cell.iso}`
+                                : canEdit
+                                ? `Schedule release on ${cell.iso}`
+                                : undefined
                             }
                             className={`h-8 rounded-md text-xs font-mono tabular-nums flex flex-col items-center justify-center transition-colors relative ${
                               !cell.inCurrentMonth
@@ -1190,14 +1223,14 @@ export function ReleaseCalendarView({
                                 setSelectedReleaseId(dayReleases[0].id);
                               } else if (hasDeps) {
                                 handleClickDependency(dayDeps[0]);
-                              } else if (cell.inCurrentMonth) {
+                              } else if (cell.inCurrentMonth && canEdit) {
                                 onCreateReleaseOnDate(cell.iso);
                               }
                             }}
                             title={
                               tooltipParts.length > 0
                                 ? tooltipParts.join(' · ')
-                                : cell.inCurrentMonth
+                                : cell.inCurrentMonth && canEdit
                                 ? `Schedule release on ${cell.iso}`
                                 : undefined
                             }
@@ -1303,15 +1336,17 @@ export function ReleaseCalendarView({
                       {selectedRelease.name}
                     </h2>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onEditRelease(selectedRelease)}
-                    className="p-1.5 text-slate-400 hover:text-slate-900 rounded-md shrink-0"
-                    aria-label="Edit release details"
-                    title="Edit release details"
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </button>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => onEditRelease(selectedRelease)}
+                      className="p-1.5 text-slate-400 hover:text-slate-900 rounded-md shrink-0"
+                      aria-label="Edit release details"
+                      title="Edit release details"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
 
                 {selectedRelease.goal && (
@@ -1328,6 +1363,7 @@ export function ReleaseCalendarView({
                     </label>
                     <input
                       type="date"
+                      disabled={!canEdit}
                       value={selectedRelease.targetDate}
                       onChange={(e) => {
                         const nextDate = e.target.value;
@@ -1338,7 +1374,7 @@ export function ReleaseCalendarView({
                           setCursor({ year: parsed.year, month: parsed.month, day: parsed.day });
                         }
                       }}
-                      className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                      className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 disabled:opacity-80 disabled:cursor-default"
                     />
                   </div>
                   <div>
@@ -1347,12 +1383,13 @@ export function ReleaseCalendarView({
                     </label>
                     <select
                       value={selectedRelease.status}
+                      disabled={!canEdit}
                       onChange={(e) =>
                         store.updateRelease(selectedRelease.id, {
                           status: e.target.value as ReleaseStatus,
                         })
                       }
-                      className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600"
+                      className="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600 disabled:opacity-80 disabled:cursor-default"
                     >
                       {(Object.keys(RELEASE_STATUS_META) as ReleaseStatus[]).map((k) => (
                         <option key={k} value={k}>
@@ -1510,13 +1547,15 @@ export function ReleaseCalendarView({
               <p className="mt-1 text-xs text-slate-500">
                 Create a release milestone to plot target shipping dates on the calendar.
               </p>
-              <button
-                type="button"
-                onClick={() => onCreateReleaseOnDate(todayIso)}
-                className="mt-4 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
-              >
-                Schedule First Release
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => onCreateReleaseOnDate(todayIso)}
+                  className="mt-4 px-4 py-2 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg"
+                >
+                  Schedule First Release
+                </button>
+              )}
             </section>
           )}
 

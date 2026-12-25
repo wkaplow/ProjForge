@@ -67,6 +67,7 @@ interface CardContentProps {
   release: Release | null;
   member: TeamMember | undefined;
   linkedDeps: DependencyItem[];
+  canEdit?: boolean;
   onChangeStatus?: (status: StoryStatus) => void;
   isOverlay?: boolean;
 }
@@ -77,6 +78,7 @@ function KanbanCardContent({
   release,
   member,
   linkedDeps,
+  canEdit = true,
   onChangeStatus,
   isOverlay = false,
 }: CardContentProps) {
@@ -102,10 +104,12 @@ function KanbanCardContent({
       {/* Top Row: Grip + Hierarchical Req # + Code + Priority + Points */}
       <div className="flex items-center justify-between gap-2 text-[11px] mb-1.5">
         <div className="flex items-center gap-1.5 min-w-0">
-          <GripVertical
-            className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-500 shrink-0 -ml-1"
-            aria-hidden="true"
-          />
+          {canEdit && (
+            <GripVertical
+              className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-500 shrink-0 -ml-1"
+              aria-hidden="true"
+            />
+          )}
           {hierarchicalNumber && (
             <span className="font-mono font-bold text-slate-900 tabular-nums whitespace-nowrap">
               {hierarchicalNumber}
@@ -230,6 +234,7 @@ function SortableKanbanCard({
   release,
   member,
   linkedDeps,
+  canEdit,
   wasDraggingRef,
   onOpen,
   onChangeStatus,
@@ -239,12 +244,14 @@ function SortableKanbanCard({
   release: Release | null;
   member: TeamMember | undefined;
   linkedDeps: DependencyItem[];
+  canEdit: boolean;
   wasDraggingRef: React.MutableRefObject<boolean>;
   onOpen: () => void;
-  onChangeStatus: (status: StoryStatus) => void;
+  onChangeStatus?: (status: StoryStatus) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: story.id,
+    disabled: !canEdit,
     data: {
       type: 'story',
       containerId: containerIdFor(story.status),
@@ -260,8 +267,8 @@ function SortableKanbanCard({
     <div
       ref={setNodeRef}
       style={style}
-      {...attributes}
-      {...listeners}
+      {...(canEdit ? attributes : {})}
+      {...(canEdit ? listeners : {})}
       onClick={() => {
         if (wasDraggingRef.current) return;
         onOpen();
@@ -272,9 +279,9 @@ function SortableKanbanCard({
           onOpen();
         }
       }}
-      className={`group touch-none cursor-grab active:cursor-grabbing rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
-        isDragging ? 'opacity-30' : ''
-      }`}
+      className={`group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
+        canEdit ? 'touch-none cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+      } ${isDragging ? 'opacity-30' : ''}`}
     >
       <KanbanCardContent
         story={story}
@@ -282,7 +289,8 @@ function SortableKanbanCard({
         release={release}
         member={member}
         linkedDeps={linkedDeps}
-        onChangeStatus={onChangeStatus}
+        canEdit={canEdit}
+        onChangeStatus={canEdit ? onChangeStatus : undefined}
       />
     </div>
   );
@@ -296,6 +304,7 @@ function KanbanColumn({
   releasesById,
   membersById,
   depsByStoryId,
+  canEdit,
   isTargetColumn,
   wasDraggingRef,
   onOpenStory,
@@ -309,6 +318,7 @@ function KanbanColumn({
   releasesById: Map<string, Release>;
   membersById: Map<string, TeamMember>;
   depsByStoryId: Map<string, DependencyItem[]>;
+  canEdit: boolean;
   isTargetColumn: boolean;
   wasDraggingRef: React.MutableRefObject<boolean>;
   onOpenStory: (storyId: string) => void;
@@ -317,6 +327,7 @@ function KanbanColumn({
 }) {
   const { setNodeRef, isOver } = useDroppable({
     id,
+    disabled: !canEdit,
     data: {
       type: 'container',
       containerId: id,
@@ -325,7 +336,7 @@ function KanbanColumn({
 
   const meta = STORY_STATUS_META[status];
   const points = stories.reduce((sum, s) => sum + s.points, 0);
-  const highlighted = isOver || isTargetColumn;
+  const highlighted = canEdit && (isOver || isTargetColumn);
 
   return (
     <div
@@ -350,15 +361,17 @@ function KanbanColumn({
           <span className="text-[11px] font-mono tabular-nums text-slate-500">
             {stories.length} · {points}pt
           </span>
-          <button
-            type="button"
-            onClick={onAddStory}
-            className="p-0.5 text-slate-400 hover:text-brand-600 rounded"
-            title={`Create story in ${meta.label}`}
-            aria-label={`Create story in ${meta.label}`}
-          >
-            <Plus className="w-3.5 h-3.5" />
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={onAddStory}
+              className="p-0.5 text-slate-400 hover:text-brand-600 rounded"
+              title={`Create story in ${meta.label}`}
+              aria-label={`Create story in ${meta.label}`}
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -377,15 +390,21 @@ function KanbanColumn({
               }`}
             >
               <p className="text-xs">
-                {highlighted ? `Release here to move to ${meta.label}` : 'Drop stories here'}
+                {highlighted
+                  ? `Release here to move to ${meta.label}`
+                  : canEdit
+                  ? 'Drop stories here'
+                  : 'No stories in this stage'}
               </p>
-              <button
-                type="button"
-                onClick={onAddStory}
-                className="mt-1.5 text-xs font-medium text-brand-600 hover:text-brand-700"
-              >
-                + Add story
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={onAddStory}
+                  className="mt-1.5 text-xs font-medium text-brand-600 hover:text-brand-700"
+                >
+                  + Add story
+                </button>
+              )}
             </div>
           ) : (
             stories.map((story) => (
@@ -396,9 +415,12 @@ function KanbanColumn({
                 release={story.releaseId ? releasesById.get(story.releaseId) ?? null : null}
                 member={story.assigneeId ? membersById.get(story.assigneeId) : undefined}
                 linkedDeps={depsByStoryId.get(story.id) ?? []}
+                canEdit={canEdit}
                 wasDraggingRef={wasDraggingRef}
                 onOpen={() => onOpenStory(story.id)}
-                onChangeStatus={(nextStatus) => onChangeStatus(story.id, nextStatus)}
+                onChangeStatus={
+                  canEdit ? (nextStatus) => onChangeStatus(story.id, nextStatus) : undefined
+                }
               />
             ))
           )}
@@ -550,7 +572,10 @@ export function KanbanBoardView({
     ? store.projectStories.find((s) => s.id === activeStoryId) ?? null
     : null;
 
+  const canEdit = store.canEditActiveProject;
+
   const handleDragStart = (event: DragStartEvent) => {
+    if (!canEdit) return;
     wasDraggingRef.current = true;
     const id = String(event.active.id);
     const startContainer = findContainerForId(id);
@@ -560,6 +585,7 @@ export function KanbanBoardView({
   };
 
   const handleDragOver = (event: DragOverEvent) => {
+    if (!canEdit) return;
     const { active, over } = event;
     if (!over) {
       setOverContainerId(null);
@@ -617,7 +643,7 @@ export function KanbanBoardView({
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     finishDrag();
-    if (!over) return;
+    if (!canEdit || !over) return;
 
     const activeId = String(active.id);
     const overId = String(over.id);
@@ -785,6 +811,7 @@ export function KanbanBoardView({
                 releasesById={releasesById}
                 membersById={membersById}
                 depsByStoryId={depsByStoryId}
+                canEdit={canEdit}
                 isTargetColumn={Boolean(activeStoryId) && overContainerId === colId}
                 wasDraggingRef={wasDraggingRef}
                 onOpenStory={onOpenStory}

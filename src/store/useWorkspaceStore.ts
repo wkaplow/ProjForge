@@ -5,6 +5,7 @@ import {
   AuditActionType,
   AuditEntityType,
   AuditEntry,
+  AuthUser,
   DependencyItem,
   DependencyStatus,
   DependencyType,
@@ -26,14 +27,31 @@ import {
 } from '../types/requirements';
 import { CsvDependencyImportRow, CsvStoryImportRow } from '../utils/csvTransfer';
 import { buildProjectDomainHierarchy } from '../utils/domainHierarchy';
+import {
+  canDeleteProject as canUserDeleteProject,
+  computeWorkspacePermissions,
+} from '../utils/permissions';
 
-const STORAGE_KEY = 'projforge_workspace_db_v1';
-const HISTORY_STORAGE_KEY = 'projforge_undo_redo_v1';
-const LEGACY_STORAGE_KEYS = ['specforge_workspace_db_v1', 'specflow_workspace_db_v1'];
 const MAX_UNDO_HISTORY = 40;
-const MAX_PERSISTED_HISTORY = 20;
 const MAX_AUDIT_ENTRIES = 300;
 const DEFAULT_COALESCE_MS = 1200;
+
+function createEmptyWorkspace(): WorkspaceDB {
+  return {
+    schemaVersion: 2,
+    activeProjectId: null,
+    activeMemberId: '',
+    lastSavedAt: new Date().toISOString(),
+    projects: [],
+    teamMembers: [],
+    releases: [],
+    stories: [],
+    dependencies: [],
+    nextSequenceByProject: {},
+    nextDependencySeqByProject: {},
+    auditLog: [],
+  };
+}
 
 function uid(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -76,43 +94,19 @@ interface ServerHistoryMutationResponse {
   count?: number;
   label?: string;
   present?: WorkspaceDB;
+  user?: AuthUser;
   updatedAt?: string;
   past?: ServerHistoryMeta[];
   future?: ServerHistoryMeta[];
+  error?: string;
 }
 
-function loadPersistedHistory(present: WorkspaceDB): HistoryState {
-  try {
-    const raw = window.sessionStorage.getItem(HISTORY_STORAGE_KEY);
-    if (!raw) return { past: [], present, future: [] };
-    const parsed = JSON.parse(raw) as {
-      past?: HistorySnapshot[];
-      future?: HistorySnapshot[];
-    };
-    const sanitize = (items: unknown): HistorySnapshot[] =>
-      Array.isArray(items)
-        ? items
-            .filter(
-              (item): item is HistorySnapshot =>
-                Boolean(item) &&
-                typeof item === 'object' &&
-                'label' in item &&
-                typeof (item as HistorySnapshot).label === 'string'
-            )
-            .map((item) => ({
-              ...(item.db ? { db: item.db } : {}),
-              label: item.label,
-              timestamp: item.timestamp || new Date().toISOString(),
-            }))
-        : [];
-    return {
-      past: sanitize(parsed.past).slice(-MAX_UNDO_HISTORY),
-      present,
-      future: sanitize(parsed.future).slice(0, MAX_UNDO_HISTORY),
-    };
-  } catch {
-    return { past: [], present, future: [] };
-  }
+export interface WorkspaceAuthOptions {
+  token: string | null;
+  user: AuthUser | null;
+  onUserUpdated?: (user: AuthUser) => void;
+  onAuthExpired?: () => void;
+  onPermissionError?: (message: string) => void;
 }
 
 interface AuditSpec {
@@ -235,33 +229,6 @@ function hydrateDatabase(parsed: WorkspaceDB | null | undefined): WorkspaceDB {
   };
 }
 
-function loadDatabase(): WorkspaceDB {
-  try {
-    let raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      for (const legacyKey of LEGACY_STORAGE_KEYS) {
-        const legacy = window.localStorage.getItem(legacyKey);
-        if (legacy) {
-          raw = legacy;
-          break;
-        }
-      }
-    }
-    if (!raw) {
-      const seed: WorkspaceDB = {
-        ...createSeedDatabase(),
-        auditLog: [],
-      };
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-      return seed;
-    }
-    const parsed = JSON.parse(raw) as WorkspaceDB;
-    return hydrateDatabase(parsed);
-  } catch {
-    return { ...createSeedDatabase(), auditLog: [] };
-  }
-}
-
 export interface CreateStoryInput {
   itemType?: RequirementItemType;
   title: string;
@@ -304,11 +271,27 @@ export interface CreateDependencyInput {
   linkedStoryIds?: string[];
 }
 
-export function useWorkspaceStore() {
-  const [history, setHistory] = useState<HistoryState>(() =>
-    loadPersistedHistory(loadDatabase())
-  );
-  const [storageEngine, setStorageEngine] = useState<'sqlite' | 'browser'>('browser');
+export function useWorkspaceStore(auth?: WorkspaceAuthOptions) {
+  const authToken = auth?.token ?? null;
+  const currentUser = auth?.user ?? null;
+  const authCallbacksRef = useRef({
+    onUserUpdated: auth?.onUserUpdated,
+    onAuthExpired: auth?.onAuthExpired,
+    onPermissionError: auth?.onPermissionError,
+  });
+  authCallbacksRef.current = {
+    onUserUpdated: auth?.onUserUpdated,
+    onAuthExpired: auth?.onAuthExpired,
+    onPermissionError: auth?.onPermissionError,
+  };
+
+  const [history, setHistory] = useState<HistoryState>(() => ({
+    past: [],
+    present: createEmptyWorkspace(),
+    future: [],
+  }));
+  const [storageEngine, setStorageEngine] = useState<'sqlite' | 'browser'>('sqlite');
+  const [isHydrating, setIsHydrating] = useState<boolean>(true);
   const historyRef = useRef<HistoryState>(history);
   historyRef.current = history;
 
@@ -327,8 +310,16 @@ export function useWorkspaceStore() {
   const applyServerSnapshot = useCallback(
     (present: WorkspaceDB, pastMeta?: ServerHistoryMeta[], futureMeta?: ServerHistoryMeta[]) => {
       const hydrated = hydrateDatabase(present);
+      const prevActiveId = historyRef.current.present.activeProjectId;
+      const preservedActiveProjectId =
+        prevActiveId && hydrated.projects.some((p) => p.id === prevActiveId)
+          ? prevActiveId
+          : hydrated.activeProjectId;
       const nextState: HistoryState = {
-        present: hydrated,
+        present: {
+          ...hydrated,
+          activeProjectId: preservedActiveProjectId,
+        },
         past: Array.isArray(pastMeta)
           ? pastMeta.map((item) => ({ label: item.label, timestamp: item.timestamp }))
           : [],
@@ -342,78 +333,91 @@ export function useWorkspaceStore() {
     []
   );
 
-  // Hydrate authoritative workspace + undo/redo stacks from container SQLite database
+  const fetchWorkspaceFromServer = useCallback(async () => {
+    if (!authToken || !currentUser) return;
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${authToken}`,
+    };
+    const res = await fetch('/api/workspace', { cache: 'no-store', headers });
+    if (res.status === 401) {
+      authCallbacksRef.current.onAuthExpired?.();
+      return;
+    }
+    if (!res.ok) return;
+    const data = (await res.json()) as ServerWorkspaceResponse;
+
+    if (data.initialized && data.present) {
+      setStorageEngine('sqlite');
+      applyServerSnapshot(data.present, data.past, data.future);
+      return;
+    }
+
+    if (currentUser.accessRole === 'read_only') {
+      applyServerSnapshot(createEmptyWorkspace(), [], []);
+      return;
+    }
+
+    // First boot with empty SQLite database: seed with initial dataset
+    const seedDb: WorkspaceDB = {
+      ...createSeedDatabase(),
+      activeMemberId: currentUser.memberId,
+      auditLog: [],
+    };
+    const bootRes = await fetch('/api/workspace/bootstrap', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify({ db: seedDb }),
+    });
+    if (bootRes.status === 401) {
+      authCallbacksRef.current.onAuthExpired?.();
+      return;
+    }
+    if (!bootRes.ok) return;
+    const bootData = (await bootRes.json()) as ServerWorkspaceResponse;
+    setStorageEngine('sqlite');
+    if (bootData.present) {
+      applyServerSnapshot(bootData.present, bootData.past, bootData.future);
+    }
+  }, [authToken, currentUser, applyServerSnapshot]);
+
+  const refreshWorkspace = useCallback(() => {
+    enqueueSync(async () => {
+      await fetchWorkspaceFromServer();
+    });
+  }, [enqueueSync, fetchWorkspaceFromServer]);
+
+  // Hydrate authoritative role-scoped workspace + undo/redo stacks from container SQLite database
   useEffect(() => {
+    if (!authToken || !currentUser) {
+      const empty: HistoryState = { past: [], present: createEmptyWorkspace(), future: [] };
+      historyRef.current = empty;
+      setHistory(empty);
+      setIsHydrating(false);
+      return;
+    }
+
     let cancelled = false;
-    const seqAtMount = localMutationSeqRef.current;
+    setIsHydrating(true);
 
     enqueueSync(async () => {
       try {
-        const res = await fetch('/api/workspace', { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = (await res.json()) as ServerWorkspaceResponse;
-        if (cancelled) return;
-
-        if (data.initialized && data.present) {
-          setStorageEngine('sqlite');
-          // Only overwrite if user hasn't already made edits before hydration finished
-          if (localMutationSeqRef.current === seqAtMount) {
-            applyServerSnapshot(data.present, data.past, data.future);
-          }
-          return;
+        await fetchWorkspaceFromServer();
+      } finally {
+        if (!cancelled) {
+          setIsHydrating(false);
         }
-
-        // First boot with empty SQLite database: seed it with current workspace
-        const bootRes = await fetch('/api/workspace/bootstrap', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ db: historyRef.current.present }),
-        });
-        if (!bootRes.ok || cancelled) return;
-        const bootData = (await bootRes.json()) as ServerWorkspaceResponse;
-        setStorageEngine('sqlite');
-        if (bootData.present && localMutationSeqRef.current === seqAtMount) {
-          applyServerSnapshot(bootData.present, bootData.past, bootData.future);
-        }
-      } catch {
-        // Static-only / offline fallback continues using browser storage cleanly
       }
     });
 
     return () => {
       cancelled = true;
     };
-  }, [enqueueSync, applyServerSnapshot]);
+  }, [authToken, currentUser?.id, currentUser?.accessRole, enqueueSync, fetchWorkspaceFromServer]);
 
   const db = history.present;
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-    } catch {
-      // Ignore storage quota errors gracefully
-    }
-  }, [db]);
-
-  useEffect(() => {
-    try {
-      const stripMeta = (items: HistorySnapshot[]) =>
-        items.map(({ db: snapDb, label, timestamp }) => ({
-          ...(snapDb ? { db: snapDb } : {}),
-          label,
-          timestamp,
-        }));
-      window.sessionStorage.setItem(
-        HISTORY_STORAGE_KEY,
-        JSON.stringify({
-          past: stripMeta(history.past.slice(-MAX_PERSISTED_HISTORY)),
-          future: stripMeta(history.future.slice(0, MAX_PERSISTED_HISTORY)),
-        })
-      );
-    } catch {
-      // Ignore sessionStorage quota errors gracefully
-    }
-  }, [history.past, history.future]);
 
   const mutate = useCallback(
     (
@@ -425,6 +429,10 @@ export function useWorkspaceStore() {
         audit?: AuditSpec | ((prev: WorkspaceDB, next: WorkspaceDB) => AuditSpec | null);
       }
     ) => {
+      if (!authToken || !currentUser || currentUser.accessRole === 'read_only') {
+        return;
+      }
+
       const recordHistory = options?.recordHistory ?? true;
       const coalesceKey = options?.coalesceKey;
       const coalesceWindowMs = options?.coalesceWindowMs ?? DEFAULT_COALESCE_MS;
@@ -461,6 +469,7 @@ export function useWorkspaceStore() {
 
       const nextWithMeta: WorkspaceDB = {
         ...rawNext,
+        activeMemberId: currentUser.memberId,
         lastSavedAt: nowIso,
         auditLog: nextAuditLog,
       };
@@ -510,7 +519,10 @@ export function useWorkspaceStore() {
       enqueueSync(async () => {
         const res = await fetch('/api/workspace/commit', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${authToken}`,
+          },
           body: JSON.stringify({
             db: nextWithMeta,
             recordHistory,
@@ -519,17 +531,34 @@ export function useWorkspaceStore() {
             coalesceWindowMs,
           }),
         });
+        if (res.status === 401) {
+          authCallbacksRef.current.onAuthExpired?.();
+          return;
+        }
+        if (res.status === 403) {
+          const errData = (await res.json().catch(() => ({}))) as { error?: string };
+          authCallbacksRef.current.onPermissionError?.(
+            errData.error || 'You do not have permission to perform this action.'
+          );
+          await fetchWorkspaceFromServer();
+          return;
+        }
         if (res.ok) {
           setStorageEngine('sqlite');
+          const data = (await res.json()) as ServerHistoryMutationResponse;
+          if (data.user) {
+            authCallbacksRef.current.onUserUpdated?.(data.user);
+          }
         }
       });
     },
-    [enqueueSync]
+    [authToken, currentUser, enqueueSync, fetchWorkspaceFromServer]
   );
 
   // --- Undo / Redo (transactional in SQLite + instant UI update) ---
   const undo = useCallback(
     (steps = 1): HistoryActionResult | null => {
+      if (!authToken || !currentUser || currentUser.accessRole === 'read_only') return null;
       const curr = historyRef.current;
       if (curr.past.length === 0 || steps < 1) return null;
 
@@ -540,7 +569,6 @@ export function useWorkspaceStore() {
       const result: HistoryActionResult = { count: actualCount, label: target.label };
       const mySeq = ++localMutationSeqRef.current;
 
-      // If full snapshot is cached locally, apply immediately for zero-lag UI
       if (target.db) {
         const nowIso = new Date().toISOString();
         const addedFuture: HistorySnapshot[] = removed.map((row, idx) => ({
@@ -578,29 +606,44 @@ export function useWorkspaceStore() {
         setHistory(nextState);
       }
 
-      // Persist the transactional rollback in SQLite (and hydrate restored DB if snapshot lived only on disk)
       const needsServerHydration = !target.db;
       enqueueSync(async () => {
         const res = await fetch('/api/workspace/undo', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${authToken}`,
+          },
           body: JSON.stringify({ steps: actualCount }),
         });
+        if (res.status === 401) {
+          authCallbacksRef.current.onAuthExpired?.();
+          return;
+        }
+        if (res.status === 403) {
+          const errData = (await res.json().catch(() => ({}))) as { error?: string };
+          authCallbacksRef.current.onPermissionError?.(
+            errData.error || 'You do not have permission to undo this change.'
+          );
+          await fetchWorkspaceFromServer();
+          return;
+        }
         if (!res.ok) return;
         const data = (await res.json()) as ServerHistoryMutationResponse;
         setStorageEngine('sqlite');
-        if (needsServerHydration && data.present && localMutationSeqRef.current === mySeq) {
+        if ((needsServerHydration || currentUser.accessRole !== 'administrator') && data.present && localMutationSeqRef.current === mySeq) {
           applyServerSnapshot(data.present, data.past, data.future);
         }
       });
 
       return result;
     },
-    [enqueueSync, applyServerSnapshot]
+    [authToken, currentUser, enqueueSync, applyServerSnapshot, fetchWorkspaceFromServer]
   );
 
   const redo = useCallback(
     (steps = 1): HistoryActionResult | null => {
+      if (!authToken || !currentUser || currentUser.accessRole === 'read_only') return null;
       const curr = historyRef.current;
       if (curr.future.length === 0 || steps < 1) return null;
 
@@ -652,23 +695,39 @@ export function useWorkspaceStore() {
       enqueueSync(async () => {
         const res = await fetch('/api/workspace/redo', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${authToken}`,
+          },
           body: JSON.stringify({ steps: actualCount }),
         });
+        if (res.status === 401) {
+          authCallbacksRef.current.onAuthExpired?.();
+          return;
+        }
+        if (res.status === 403) {
+          const errData = (await res.json().catch(() => ({}))) as { error?: string };
+          authCallbacksRef.current.onPermissionError?.(
+            errData.error || 'You do not have permission to redo this change.'
+          );
+          await fetchWorkspaceFromServer();
+          return;
+        }
         if (!res.ok) return;
         const data = (await res.json()) as ServerHistoryMutationResponse;
         setStorageEngine('sqlite');
-        if (needsServerHydration && data.present && localMutationSeqRef.current === mySeq) {
+        if ((needsServerHydration || currentUser.accessRole !== 'administrator') && data.present && localMutationSeqRef.current === mySeq) {
           applyServerSnapshot(data.present, data.past, data.future);
         }
       });
 
       return result;
     },
-    [enqueueSync, applyServerSnapshot]
+    [authToken, currentUser, enqueueSync, applyServerSnapshot, fetchWorkspaceFromServer]
   );
 
   const clearHistory = useCallback(() => {
+    if (!authToken || !currentUser || currentUser.accessRole === 'read_only') return;
     localMutationSeqRef.current += 1;
     const nextState: HistoryState = {
       past: [],
@@ -677,37 +736,44 @@ export function useWorkspaceStore() {
     };
     historyRef.current = nextState;
     setHistory(nextState);
-    try {
-      window.sessionStorage.removeItem(HISTORY_STORAGE_KEY);
-    } catch {
-      // Ignore storage errors
-    }
     enqueueSync(async () => {
-      await fetch('/api/workspace/history/clear', { method: 'POST' });
+      await fetch('/api/workspace/history/clear', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
     });
-  }, [enqueueSync]);
+  }, [authToken, currentUser, enqueueSync]);
 
   const clearAuditLog = useCallback(() => {
+    if (currentUser?.accessRole !== 'administrator') return;
     mutate((prev) => ({ ...prev, auditLog: [] }), { recordHistory: false });
-  }, [mutate]);
+  }, [currentUser?.accessRole, mutate]);
 
-  // --- Project actions ---
-  const setActiveProject = useCallback(
-    (projectId: string) => {
-      mutate((prev) => (prev.activeProjectId === projectId ? prev : { ...prev, activeProjectId: projectId }), {
-        recordHistory: false,
-      });
-    },
-    [mutate]
-  );
+  // --- Project actions (switching active project is local UI state so Read Only users can browse assigned projects) ---
+  const setActiveProject = useCallback((projectId: string) => {
+    setHistory((curr) => {
+      if (curr.present.activeProjectId === projectId) return curr;
+      const next: HistoryState = {
+        ...curr,
+        present: {
+          ...curr.present,
+          activeProjectId: projectId,
+        },
+      };
+      historyRef.current = next;
+      return next;
+    });
+  }, []);
 
   const setActiveMember = useCallback(
     (memberId: string) => {
-      mutate((prev) => (prev.activeMemberId === memberId ? prev : { ...prev, activeMemberId: memberId }), {
-        recordHistory: false,
-      });
+      if (currentUser?.accessRole !== 'administrator') return;
+      mutate(
+        (prev) => (prev.activeMemberId === memberId ? prev : { ...prev, activeMemberId: memberId }),
+        { recordHistory: false }
+      );
     },
-    [mutate]
+    [currentUser?.accessRole, mutate]
   );
 
   const createProject = useCallback(
@@ -867,6 +933,12 @@ export function useWorkspaceStore() {
       if (!target) {
         return { ok: false, error: 'Project not found.' };
       }
+      if (!canUserDeleteProject(currentUser, target)) {
+        return {
+          ok: false,
+          error: 'Only an Administrator or assigned Project Owner can delete this project.',
+        };
+      }
 
       mutate(
         (prev) => {
@@ -903,10 +975,13 @@ export function useWorkspaceStore() {
       );
       return { ok: true };
     },
-    [db.projects, mutate]
+    [currentUser, db.projects, mutate]
   );
 
   const deleteAllProjects = useCallback((): { ok: boolean; deletedCount: number } => {
+    if (currentUser?.accessRole !== 'administrator') {
+      return { ok: false, deletedCount: 0 };
+    }
     const count = db.projects.length;
     if (count === 0) {
       return { ok: false, deletedCount: 0 };
@@ -933,7 +1008,7 @@ export function useWorkspaceStore() {
       }
     );
     return { ok: true, deletedCount: count };
-  }, [db.projects.length, mutate]);
+  }, [currentUser?.accessRole, db.projects.length, mutate]);
 
   // --- Team Member actions ---
   const addTeamMember = useCallback(
@@ -2538,10 +2613,39 @@ export function useWorkspaceStore() {
 
   const activeProject =
     db.projects.find((p) => p.id === db.activeProjectId) ?? db.projects[0] ?? null;
-  const activeMember =
-    db.teamMembers.find((m) => m.id === db.activeMemberId) ?? db.teamMembers[0];
 
-  const canDeleteActiveProject = Boolean(activeProject);
+  const permissions = useMemo(
+    () => computeWorkspacePermissions(currentUser, activeProject),
+    [currentUser, activeProject]
+  );
+
+  const fallbackMember: TeamMember = useMemo(
+    () => ({
+      id: currentUser?.memberId ?? 'mem-user',
+      name: currentUser?.name ?? 'Workspace User',
+      role: currentUser?.jobTitle ?? 'Team Member',
+      email: currentUser?.email ?? '',
+      avatarUrl: '',
+      initials: currentUser?.name
+        ? currentUser.name
+            .trim()
+            .split(/\s+/)
+            .map((p) => p[0])
+            .join('')
+            .slice(0, 2)
+            .toUpperCase()
+        : 'WU',
+      accessRole: currentUser?.accessRole,
+    }),
+    [currentUser]
+  );
+
+  const activeMember =
+    db.teamMembers.find((m) => m.id === (currentUser?.memberId ?? db.activeMemberId)) ??
+    db.teamMembers[0] ??
+    fallbackMember;
+
+  const canDeleteActiveProject = permissions.canDeleteActiveProject;
 
   const projectReleases = activeProject
     ? db.releases
@@ -2568,8 +2672,8 @@ export function useWorkspaceStore() {
   );
 
   const auditLog = db.auditLog ?? [];
-  const canUndo = history.past.length > 0;
-  const canRedo = history.future.length > 0;
+  const canUndo = !permissions.isReadOnly && history.past.length > 0;
+  const canRedo = !permissions.isReadOnly && history.future.length > 0;
   const lastUndoLabel = history.past[history.past.length - 1]?.label ?? null;
   const nextRedoLabel = history.future[0]?.label ?? null;
 
@@ -2598,6 +2702,14 @@ export function useWorkspaceStore() {
   return {
     db,
     storageEngine,
+    isHydrating,
+    currentUser,
+    permissions,
+    isReadOnly: permissions.isReadOnly,
+    canEditActiveProject: permissions.canEditActiveProject,
+    canCreateProject: permissions.canCreateProject,
+    canDeleteAllProjects: permissions.canDeleteAllProjects,
+    canManageUsers: permissions.canManageUsers,
     activeProject,
     activeMember,
     canDeleteActiveProject,
@@ -2606,6 +2718,7 @@ export function useWorkspaceStore() {
     projectDependencies,
     projectDomainHierarchy,
     auditLog,
+    refreshWorkspace,
     canUndo,
     canRedo,
     undoCount: history.past.length,

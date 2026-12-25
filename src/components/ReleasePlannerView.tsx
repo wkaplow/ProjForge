@@ -61,10 +61,12 @@ const releaseIdFromContainer = (containerId: string): string | null =>
 function StoryCardContent({
   story,
   member,
+  canEdit = true,
   isOverlay = false,
 }: {
   story: UserStory;
   member: TeamMember | undefined;
+  canEdit?: boolean;
   isOverlay?: boolean;
 }) {
   const itemType = getRequirementItemType(story);
@@ -86,10 +88,12 @@ function StoryCardContent({
     >
       <div className="flex items-center justify-between gap-2 text-[11px] mb-1.5">
         <div className="flex items-center gap-1.5 min-w-0">
-          <GripVertical
-            className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-500 shrink-0 -ml-1"
-            aria-hidden="true"
-          />
+          {canEdit && (
+            <GripVertical
+              className="w-3.5 h-3.5 text-slate-300 group-hover:text-slate-500 shrink-0 -ml-1"
+              aria-hidden="true"
+            />
+          )}
           <span className="font-mono font-semibold text-slate-600 whitespace-nowrap">
             {story.code}
           </span>
@@ -140,17 +144,20 @@ function StoryCardContent({
 function SortableReleaseStoryCard({
   story,
   member,
+  canEdit,
   wasDraggingRef,
   onOpen,
 }: {
   story: UserStory;
   member: TeamMember | undefined;
+  canEdit: boolean;
   wasDraggingRef: React.MutableRefObject<boolean>;
   onOpen: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({
       id: story.id,
+      disabled: !canEdit,
       data: {
         type: 'story',
         containerId: containerIdFor(story.releaseId),
@@ -166,8 +173,8 @@ function SortableReleaseStoryCard({
     <div
       ref={setNodeRef}
       style={style}
-      {...attributes}
-      {...listeners}
+      {...(canEdit ? attributes : {})}
+      {...(canEdit ? listeners : {})}
       onClick={() => {
         if (wasDraggingRef.current) return;
         onOpen();
@@ -178,11 +185,11 @@ function SortableReleaseStoryCard({
           onOpen();
         }
       }}
-      className={`group touch-none cursor-grab active:cursor-grabbing rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
-        isDragging ? 'opacity-30' : ''
-      }`}
+      className={`group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
+        canEdit ? 'touch-none cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+      } ${isDragging ? 'opacity-30' : ''}`}
     >
-      <StoryCardContent story={story} member={member} />
+      <StoryCardContent story={story} member={member} canEdit={canEdit} />
     </div>
   );
 }
@@ -195,6 +202,7 @@ function ReleaseColumn({
   isFiltered,
   dependencies,
   members,
+  canEdit,
   isTargetColumn,
   wasDraggingRef,
   onOpenStory,
@@ -209,6 +217,7 @@ function ReleaseColumn({
   isFiltered: boolean;
   dependencies: DependencyItem[];
   members: TeamMember[];
+  canEdit: boolean;
   isTargetColumn: boolean;
   wasDraggingRef: React.MutableRefObject<boolean>;
   onOpenStory: (storyId: string) => void;
@@ -218,6 +227,7 @@ function ReleaseColumn({
 }) {
   const { setNodeRef, isOver } = useDroppable({
     id,
+    disabled: !canEdit,
     data: {
       type: 'container',
       containerId: id,
@@ -280,32 +290,34 @@ function ReleaseColumn({
             )}
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            {release && onEditRelease && (
+          {canEdit && (
+            <div className="flex items-center gap-1 shrink-0">
+              {release && onEditRelease && (
+                <button
+                  type="button"
+                  onClick={onEditRelease}
+                  className="p-1.5 text-slate-400 hover:text-slate-800 rounded-md"
+                  aria-label={`Edit release ${release.version}`}
+                  title="Edit release"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+              )}
               <button
                 type="button"
-                onClick={onEditRelease}
-                className="p-1.5 text-slate-400 hover:text-slate-800 rounded-md"
-                aria-label={`Edit release ${release.version}`}
-                title="Edit release"
+                onClick={onAddStory}
+                className="p-1.5 text-slate-400 hover:text-brand-600 rounded-md"
+                aria-label={
+                  release
+                    ? `Add story or requirement to ${release.version}`
+                    : 'Add unassigned story or requirement'
+                }
+                title="Add story or requirement here"
               >
-                <Pencil className="w-3.5 h-3.5" />
+                <Plus className="w-4 h-4" />
               </button>
-            )}
-            <button
-              type="button"
-              onClick={onAddStory}
-              className="p-1.5 text-slate-400 hover:text-brand-600 rounded-md"
-              aria-label={
-                release
-                  ? `Add story or requirement to ${release.version}`
-                  : 'Add unassigned story or requirement'
-              }
-              title="Add story or requirement here"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-          </div>
+            </div>
+          )}
         </div>
 
         {release && (
@@ -376,15 +388,19 @@ function ReleaseColumn({
                   ? 'Release here to assign item'
                   : isFiltered && totalInColumnCount > 0
                   ? 'No matching items in this column'
-                  : 'Drop stories or requirements here to assign'}
+                  : canEdit
+                  ? 'Drop stories or requirements here to assign'
+                  : 'No items in this column'}
               </p>
-              <button
-                type="button"
-                onClick={onAddStory}
-                className="mt-1.5 text-xs font-medium text-brand-600 hover:text-brand-700"
-              >
-                + Add item
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={onAddStory}
+                  className="mt-1.5 text-xs font-medium text-brand-600 hover:text-brand-700"
+                >
+                  + Add item
+                </button>
+              )}
             </div>
           ) : (
             stories.map((story) => (
@@ -392,6 +408,7 @@ function ReleaseColumn({
                 key={story.id}
                 story={story}
                 member={members.find((m) => m.id === story.assigneeId)}
+                canEdit={canEdit}
                 wasDraggingRef={wasDraggingRef}
                 onOpen={() => onOpenStory(story.id)}
               />
@@ -583,7 +600,10 @@ export function ReleasePlannerView({
     ? store.projectStories.find((s) => s.id === activeStoryId) ?? null
     : null;
 
+  const canEdit = store.canEditActiveProject;
+
   const handleDragStart = (event: DragStartEvent) => {
+    if (!canEdit) return;
     wasDraggingRef.current = true;
     const id = String(event.active.id);
     const startContainer = findContainerForId(id);
@@ -593,6 +613,7 @@ export function ReleasePlannerView({
   };
 
   const handleDragOver = (event: DragOverEvent) => {
+    if (!canEdit) return;
     const { active, over } = event;
     if (!over) {
       setOverContainerId(null);
@@ -650,7 +671,7 @@ export function ReleasePlannerView({
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     finishDrag();
-    if (!over) return;
+    if (!canEdit || !over) return;
 
     const activeId = String(active.id);
     const overId = String(over.id);
@@ -699,14 +720,16 @@ export function ReleasePlannerView({
             <Calendar className="w-3.5 h-3.5 text-slate-500" />
             Release Calendar
           </button>
-          <button
-            type="button"
-            onClick={onOpenNewRelease}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            New Release
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={onOpenNewRelease}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              New Release
+            </button>
+          )}
         </div>
       </div>
 
@@ -789,6 +812,7 @@ export function ReleasePlannerView({
             isFiltered={hasActiveFilters}
             dependencies={store.projectDependencies.filter((d) => d.releaseId === null)}
             members={store.db.teamMembers}
+            canEdit={canEdit}
             isTargetColumn={
               Boolean(activeStoryId) && overContainerId === UNASSIGNED_CONTAINER
             }
@@ -814,10 +838,11 @@ export function ReleasePlannerView({
                 isFiltered={hasActiveFilters}
                 dependencies={store.projectDependencies.filter((d) => d.releaseId === rel.id)}
                 members={store.db.teamMembers}
+                canEdit={canEdit}
                 isTargetColumn={Boolean(activeStoryId) && overContainerId === colId}
                 wasDraggingRef={wasDraggingRef}
                 onOpenStory={onOpenStory}
-                onEditRelease={() => onEditRelease(rel)}
+                onEditRelease={canEdit ? () => onEditRelease(rel) : undefined}
                 onAddStory={() => onCreateStoryInRelease(rel.id)}
                 onOpenDependencies={
                   onOpenReleaseDependencies
@@ -828,14 +853,16 @@ export function ReleasePlannerView({
             );
           })}
 
-          <button
-            type="button"
-            onClick={onOpenNewRelease}
-            className="w-64 h-40 shrink-0 rounded-xl border border-dashed border-slate-300 hover:border-brand-400 hover:bg-brand-50/30 flex flex-col items-center justify-center gap-2 text-slate-500 hover:text-brand-700 transition-colors"
-          >
-            <Plus className="w-5 h-5" />
-            <span className="text-xs font-medium">Add Release Milestone</span>
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={onOpenNewRelease}
+              className="w-64 h-40 shrink-0 rounded-xl border border-dashed border-slate-300 hover:border-brand-400 hover:bg-brand-50/30 flex flex-col items-center justify-center gap-2 text-slate-500 hover:text-brand-700 transition-colors"
+            >
+              <Plus className="w-5 h-5" />
+              <span className="text-xs font-medium">Add Release Milestone</span>
+            </button>
+          )}
         </div>
 
         <DragOverlay dropAnimation={null}>
