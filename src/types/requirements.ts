@@ -12,6 +12,7 @@ export type DependencyStatus = 'open' | 'at_risk' | 'blocked' | 'resolved';
 
 export type DependencyType =
   | 'external_team'
+  | 'customer'
   | 'vendor_api'
   | 'infrastructure'
   | 'legal_compliance'
@@ -293,6 +294,7 @@ export const DEPENDENCY_STATUS_META: Record<
 
 export const DEPENDENCY_TYPE_META: Record<DependencyType, { label: string }> = {
   external_team: { label: 'External Team' },
+  customer: { label: 'Customer' },
   vendor_api: { label: 'Vendor / API' },
   infrastructure: { label: 'Infrastructure' },
   legal_compliance: { label: 'Legal & Compliance' },

@@ -520,6 +520,9 @@ function normalizeDependencyType(raw: string): { value: DependencyType; warning?
   if (key.includes('legal') || key.includes('compliance') || key.includes('security')) {
     return { value: 'legal_compliance' };
   }
+  if (key.includes('customer') || key.includes('client')) {
+    return { value: 'customer' };
+  }
   if (key === 'internal' || key.includes('internal')) return { value: 'internal' };
   if (key.includes('external') || key.includes('team')) return { value: 'external_team' };
   return { value: 'external_team', warning: `Unknown category "${raw}", defaulted to External Team` };
