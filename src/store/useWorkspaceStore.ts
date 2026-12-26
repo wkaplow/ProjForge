@@ -333,8 +333,14 @@ export function useWorkspaceStore(auth?: WorkspaceAuthOptions) {
     []
   );
 
+  const currentUserRef = useRef<AuthUser | null>(currentUser);
+  currentUserRef.current = currentUser;
+  const authUserId = currentUser?.id ?? null;
+  const authUserRole = currentUser?.accessRole ?? null;
+
   const fetchWorkspaceFromServer = useCallback(async () => {
-    if (!authToken || !currentUser) return;
+    const activeUser = currentUserRef.current;
+    if (!authToken || !activeUser) return;
     const headers: Record<string, string> = {
       Authorization: `Bearer ${authToken}`,
     };
@@ -352,7 +358,7 @@ export function useWorkspaceStore(auth?: WorkspaceAuthOptions) {
       return;
     }
 
-    if (currentUser.accessRole === 'read_only') {
+    if (activeUser.accessRole === 'read_only') {
       applyServerSnapshot(createEmptyWorkspace(), [], []);
       return;
     }
@@ -360,7 +366,7 @@ export function useWorkspaceStore(auth?: WorkspaceAuthOptions) {
     // First boot with empty SQLite database: seed with initial dataset
     const seedDb: WorkspaceDB = {
       ...createSeedDatabase(),
-      activeMemberId: currentUser.memberId,
+      activeMemberId: activeUser.memberId,
       auditLog: [],
     };
     const bootRes = await fetch('/api/workspace/bootstrap', {
@@ -381,7 +387,7 @@ export function useWorkspaceStore(auth?: WorkspaceAuthOptions) {
     if (bootData.present) {
       applyServerSnapshot(bootData.present, bootData.past, bootData.future);
     }
-  }, [authToken, currentUser, applyServerSnapshot]);
+  }, [authToken, authUserId, authUserRole, applyServerSnapshot]);
 
   const refreshWorkspace = useCallback(() => {
     enqueueSync(async () => {
@@ -391,7 +397,7 @@ export function useWorkspaceStore(auth?: WorkspaceAuthOptions) {
 
   // Hydrate authoritative role-scoped workspace + undo/redo stacks from container SQLite database
   useEffect(() => {
-    if (!authToken || !currentUser) {
+    if (!authToken || !authUserId) {
       const empty: HistoryState = { past: [], present: createEmptyWorkspace(), future: [] };
       historyRef.current = empty;
       setHistory(empty);
@@ -415,7 +421,7 @@ export function useWorkspaceStore(auth?: WorkspaceAuthOptions) {
     return () => {
       cancelled = true;
     };
-  }, [authToken, currentUser?.id, currentUser?.accessRole, enqueueSync, fetchWorkspaceFromServer]);
+  }, [authToken, authUserId, authUserRole, enqueueSync, fetchWorkspaceFromServer]);
 
   const db = history.present;
 

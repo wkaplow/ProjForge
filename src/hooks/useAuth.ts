@@ -162,7 +162,22 @@ export function useAuth() {
   }, [token]);
 
   const updateCurrentUser = useCallback((nextUser: AuthUser) => {
-    setUser(nextUser);
+    setUser((prev) => {
+      if (
+        prev &&
+        prev.id === nextUser.id &&
+        prev.memberId === nextUser.memberId &&
+        prev.email === nextUser.email &&
+        prev.name === nextUser.name &&
+        prev.jobTitle === nextUser.jobTitle &&
+        prev.accessRole === nextUser.accessRole &&
+        prev.assignedProjectIds.length === nextUser.assignedProjectIds.length &&
+        prev.assignedProjectIds.every((id, idx) => id === nextUser.assignedProjectIds[idx])
+      ) {
+        return prev;
+      }
+      return nextUser;
+    });
   }, []);
 
   return {
