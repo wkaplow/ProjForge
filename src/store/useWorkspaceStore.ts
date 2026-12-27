@@ -26,7 +26,7 @@ import {
   getRequirementItemType,
 } from '../types/requirements';
 import { CsvDependencyImportRow, CsvStoryImportRow } from '../utils/csvTransfer';
-import { buildProjectDomainHierarchy } from '../utils/domainHierarchy';
+import { buildProjectDomainHierarchy, normalizeDomainName } from '../utils/domainHierarchy';
 import {
   canDeleteProject as canUserDeleteProject,
   computeWorkspacePermissions,
@@ -929,6 +929,92 @@ export function useWorkspaceStore(auth?: WorkspaceAuthOptions) {
           },
         }
       );
+    },
+    [mutate]
+  );
+
+  const renameDomain = useCallback(
+    (
+      projectId: string,
+      oldDomainRaw: string,
+      newDomainRaw: string
+    ): { ok: boolean; renamedTo?: string; updatedCount: number } => {
+      const oldDomain = normalizeDomainName(oldDomainRaw);
+      const trimmedNew = newDomainRaw.trim();
+      if (!trimmedNew) {
+        return { ok: false, updatedCount: 0 };
+      }
+      const nextDomain = normalizeDomainName(trimmedNew);
+      if (oldDomain === nextDomain) {
+        return { ok: false, updatedCount: 0 };
+      }
+
+      const oldLower = oldDomain.toLowerCase();
+      const nextLower = nextDomain.toLowerCase();
+      let updatedCount = 0;
+
+      mutate(
+        (prev) => {
+          const targetProject = prev.projects.find((p) => p.id === projectId);
+          if (!targetProject) return prev;
+
+          const nowIso = new Date().toISOString();
+          const projectStoriesList = prev.stories.filter((s) => s.projectId === projectId);
+          const currentHierarchy = buildProjectDomainHierarchy(
+            projectStoriesList,
+            targetProject.domainOrder
+          );
+
+          const nextStories = prev.stories.map((s) => {
+            if (s.projectId !== projectId) return s;
+            if (normalizeDomainName(s.domain).toLowerCase() !== oldLower) return s;
+            updatedCount += 1;
+            return {
+              ...s,
+              domain: nextDomain,
+              updatedAt: nowIso,
+            };
+          });
+
+          const rawOrder =
+            targetProject.domainOrder && targetProject.domainOrder.length > 0
+              ? [...targetProject.domainOrder]
+              : [...currentHierarchy.orderedDomains];
+
+          const nextDomainOrder: string[] = [];
+          const seen = new Set<string>();
+          rawOrder.forEach((d) => {
+            const norm = normalizeDomainName(d);
+            const candidate = norm.toLowerCase() === oldLower ? nextDomain : norm;
+            const key = candidate.toLowerCase();
+            if (!seen.has(key)) {
+              seen.add(key);
+              nextDomainOrder.push(candidate);
+            }
+          });
+          if (!seen.has(nextLower)) {
+            nextDomainOrder.push(nextDomain);
+          }
+
+          return {
+            ...prev,
+            stories: nextStories,
+            projects: prev.projects.map((p) =>
+              p.id === projectId ? { ...p, domainOrder: nextDomainOrder } : p
+            ),
+          };
+        },
+        {
+          audit: {
+            entityType: 'project',
+            action: 'update',
+            projectId,
+            summary: `Renamed domain "${oldDomain}" to "${nextDomain}"`,
+          },
+        }
+      );
+
+      return { ok: true, renamedTo: nextDomain, updatedCount };
     },
     [mutate]
   );
@@ -2742,6 +2828,7 @@ export function useWorkspaceStore(auth?: WorkspaceAuthOptions) {
     createProject,
     updateProject,
     reorderDomains,
+    renameDomain,
     deleteProject,
     deleteAllProjects,
     addTeamMember,

@@ -19,6 +19,7 @@ import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
+  Check,
   CheckSquare,
   ChevronDown,
   ChevronRight,
@@ -26,10 +27,12 @@ import {
   FileSpreadsheet,
   GripVertical,
   Link2,
+  Pencil,
   Plus,
   Search,
   Square,
   Upload,
+  X,
 } from 'lucide-react';
 import { FormEvent, useMemo, useState } from 'react';
 import { WorkspaceStore } from '../store/useWorkspaceStore';
@@ -608,6 +611,8 @@ export function BacklogView({
   const [quickTitle, setQuickTitle] = useState('');
   const [quickDomainSelection, setQuickDomainSelection] = useState<string>('');
   const [quickNewDomain, setQuickNewDomain] = useState('');
+  const [renamingDomain, setRenamingDomain] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -770,6 +775,46 @@ export function BacklogView({
     if (targetIdx < 0 || targetIdx >= list.length) return;
     const next = arrayMove(list, idx, targetIdx);
     store.reorderDomains(store.activeProject.id, next);
+  };
+
+  const handleStartRenameDomain = (domainName: string) => {
+    if (!canEdit) return;
+    setRenamingDomain(domainName);
+    setRenameDraft(domainName);
+  };
+
+  const handleCancelRenameDomain = () => {
+    setRenamingDomain(null);
+    setRenameDraft('');
+  };
+
+  const handleCommitRenameDomain = (e: FormEvent, oldDomain: string) => {
+    e.preventDefault();
+    if (!canEdit || !store.activeProject) return;
+    const trimmed = renameDraft.trim();
+    if (!trimmed || trimmed === oldDomain) {
+      handleCancelRenameDomain();
+      return;
+    }
+    const res = store.renameDomain(store.activeProject.id, oldDomain, trimmed);
+    if (res.ok && res.renamedTo) {
+      const nextName = res.renamedTo;
+      if (domainFilter.toLowerCase() === oldDomain.toLowerCase()) {
+        setDomainFilter(nextName);
+      }
+      if (quickDomainSelection.toLowerCase() === oldDomain.toLowerCase()) {
+        setQuickDomainSelection(nextName);
+      }
+      setCollapsedDomains((prev) => {
+        if (!(oldDomain in prev)) return prev;
+        const copy = { ...prev };
+        const wasCollapsed = copy[oldDomain];
+        delete copy[oldDomain];
+        copy[nextName] = wasCollapsed;
+        return copy;
+      });
+    }
+    handleCancelRenameDomain();
   };
 
   const handleQuickAdd = (e: FormEvent) => {
@@ -1202,17 +1247,71 @@ export function BacklogView({
                         {group.domainSeq}
                       </span>
 
-                      <h2 className="font-display text-sm font-bold text-slate-900 truncate">
-                        {group.domain}
-                      </h2>
+                      {renamingDomain === group.domain ? (
+                        <form
+                          onSubmit={(e) => handleCommitRenameDomain(e, group.domain)}
+                          className="flex items-center gap-1.5 min-w-0"
+                        >
+                          <input
+                            type="text"
+                            autoFocus
+                            value={renameDraft}
+                            onChange={(e) => setRenameDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') {
+                                e.preventDefault();
+                                handleCancelRenameDomain();
+                              }
+                            }}
+                            aria-label={`New name for domain ${group.domain}`}
+                            className="px-2 py-1 text-xs font-medium text-slate-900 bg-white border border-brand-400 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-600 w-52 max-w-full"
+                          />
+                          <button
+                            type="submit"
+                            disabled={!renameDraft.trim()}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-40 rounded-md whitespace-nowrap"
+                            title="Save domain name"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCancelRenameDomain}
+                            className="p-1 text-slate-500 hover:text-slate-900 hover:bg-white/80 rounded-md"
+                            aria-label="Cancel renaming domain"
+                            title="Cancel"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </form>
+                      ) : (
+                        <>
+                          <h2 className="font-display text-sm font-bold text-slate-900 truncate">
+                            {group.domain}
+                          </h2>
 
-                      <span className="text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
-                        · {typeBreakdown} · {group.shownPoints} pts · {group.shownDone} done
-                      </span>
+                          <span className="text-xs font-mono tabular-nums text-slate-500 whitespace-nowrap">
+                            · {typeBreakdown} · {group.shownPoints} pts · {group.shownDone} done
+                          </span>
+                        </>
+                      )}
                     </div>
 
                     {canEdit && (
                       <div className="flex items-center gap-1 shrink-0">
+                        {renamingDomain !== group.domain && (
+                          <button
+                            type="button"
+                            onClick={() => handleStartRenameDomain(group.domain)}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-white/80 rounded transition-colors whitespace-nowrap"
+                            title={`Rename domain "${group.domain}"`}
+                            aria-label={`Rename domain ${group.domain}`}
+                          >
+                            <Pencil className="w-3 h-3" />
+                            Rename
+                          </button>
+                        )}
                         <button
                           type="button"
                           disabled={!canMoveUp}
